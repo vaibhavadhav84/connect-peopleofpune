@@ -1,0 +1,48 @@
+# Implementation tracker
+
+Snapshot on 7 December 2026. The baseline on `feature/project-foundation` at `aa3c934` consisted of a 17-byte README. The owner approved the Phase 00 design and authorised local Phase 01 implementation.
+
+| Phase | Status | Evidence or next gate |
+| --- | --- | --- |
+| 00 · Requirements and architecture | Accepted | [Document index](../README.md), [ADRs and dependency evidence](architecture/SYSTEM_ARCHITECTURE.md), [ERD](database/DATABASE_SCHEMA.md), [HTTP](api/API_SPECIFICATION.md) and [socket contracts](api/WEBSOCKET_CONTRACTS.md). |
+| 01 · Foundation | Verified locally | Native and Linux container checks below. The hosted Actions run awaits publication. |
+| 02 · Identity and profiles | Awaiting owner review | [Entry scope and dependencies](DEVELOPMENT_ROADMAP.md#phase-02-entry-review), FR-01–03. |
+| 03 · Hinjewadi and controls | Planned | Original blockout, licensed export, route and device measurements. |
+| 04 · Live world | Planned | FR-04–06, guarded joins, soak and reconnect results. |
+| 05 · Discovery and communication | Planned | FR-07–09, race and recovery results. |
+| 06 · Member safety | Planned | FR-10–13, moderation and cross-surface blocking results. |
+| 07 · Pilot readiness | Planned | Quality gates, named operators, restore, deployment and product sign-off. |
+
+**Phase 00 verification.** The deliverable inventory contains 17 Markdown files. Local links and heading anchors resolve, the contract examples parse as JSON, and all five Mermaid diagrams render to SVG with Mermaid 11.12.2, including the ER diagram. The version matrix records registry and upstream checks. Runtime, device and load tests begin with the phases that introduce those components.
+
+## Phase 01 verification
+
+| Check, 7 December 2026 | Observed result |
+| --- | --- |
+| Toolchain and install | Node 24.23.0, pnpm 12.26.0, Turbo 2.11.14. Four workspaces. Two frozen installs in a clean source copy preserved lockfile SHA-256 `840220ac39d7780811b8fab661aad07de8d808bb37ffb455473922975a581a81`. React and React DOM 19.3.1 resolve the same React instance. Registry audit reported zero known advisories. |
+| Source and contracts | `pnpm lint` and `pnpm typecheck` passed. All three `pnpm test:contracts` cases passed. Removing the required status field in a disposable copy failed the compatibility check as expected. |
+| Production entry points | `pnpm build` and `pnpm smoke` passed on macOS arm64. Served the home page and compiled Tailwind CSS. Invalid API_PORT exited 1. Liveness returned 200/ok, readiness returned 200/ready and switched to 503/unavailable on SIGTERM while liveness still returned 200. |
+| Container integration | `sh scripts/smoke-compose.sh` passed in a temporary Linux arm64 VM with Docker Engine 29.10.1 and Compose 5.8.1. Both production images built from the pinned digest. All three services became healthy, both HTTP probes and the page passed, and a SQL query returned zero product tables in PostgreSQL 17.12. |
+| Hosted CI | [Foundation workflow](../.github/workflows/foundation.yml) runs frozen install, lint, typecheck, contracts, build, native smoke and Compose smoke on Ubuntu. A GitHub-hosted result is pending the owner's decision to publish. |
+
+## Risks, assumptions and blockers
+
+| ID | Risk or assumption | Mitigation and evidence to close | Accountable role / due |
+| --- | --- | --- | --- |
+| R1 | Stable releases do not guarantee a working dependency graph. Prisma CLI latest resolved to an RC and TS 7 exceeds the selected Nest Swagger peer range. | Pin explicit stable candidates. Verify strict-peer resolution and production-image smoke before adopting each group. | Platform / 01 and each first-use phase |
+| R2 | Mobile GLB decoding, GPU memory and WASM startup may exceed the first-playable or frame budgets. | Measure the greybox and one real export on named phones, cap critical bytes and render detail, retain HTML fallback. | Engine + QA / 03 |
+| R3 | Asset visual mesh and collider revisions may diverge between client and server. | Bind both to one immutable manifest, reject mismatched joins, replay the same movement fixture on both runtimes. | Engine / 03–04 |
+| R4 | A single India-region room may saturate the API event loop or drop all occupants during a release. | Measure tick lag plus HTTP latency under the 24-member soak, set drain/rejoin behaviour and profile before a scaling ADR. | Backend + operations / 04 |
+| R5 | Block or suspension racing with a send, join or cached profile can disclose a peer. | Canonical locks, private hints, current authorisation on reads, per-recipient snapshots and concurrency tests. | Backend + safety / 04–06 |
+| R6 | Hints can be lost after a durable commit. Retries can duplicate messages. | Per-thread sequence, client key, catch-up on reconnect/focus and bounded foreground polling. Demonstrate crash-after-commit recovery. | Messaging / 05 |
+| R7 | Art provenance or neighbourhood recognition is insufficient. | Use original source files and licence ledger. Have local reviewers walk the three-landmark route and flag misleading cues. | Art + product / 03 |
+| R8 | Public upstream code and per-asset licence could not be verified through the supplied repo endpoint. | Use concept-level inspiration. Track authorship and licences independently. Any later third-party inclusion needs specific evidence. | Architecture + art / before reuse |
+| R9 | Hosting region, budget, backups, owner on call and auth email delivery remain unconfirmed. | Compare staging RTT, OTP success and forecast pilot costs. Time a real restore, name an operator and alert recipient. | Operations / staging and 07 |
+| R10 | Directory consent, evidence retention, account erasure, participant eligibility and moderation coverage need owner decisions. | Review first-entry copy, data lifecycle, staff access, escalation/response coverage and deletion handling before inviting the public. | Product + safety / 06–07 |
+| R11 | Browser auth storage and issuer key rotation can affect access across HTTP and existing sockets. | Exercise CSP, expiry, key rotation, logout, suspension and redaction with staging credentials. | Identity / 02 and 06 |
+
+**Current gate.** Phase 02 requires owner review. The foundation dependency group has resolved and passed its build checks. Prisma/Supabase and 3D/realtime dependencies retain their first-use compatibility gates. Recheck the announced December Next.js security release before hosting. Rendering performance, room capacity and recovery times remain pilot targets.
+
+## Updating this tracker
+
+Move a phase from proposed to authorised, in progress, verified and released as applicable. Record the date, reviewer, requirement IDs, commit or artifact digest, commands/test evidence, exceptions and next gate. Keep open decisions visible until the named role supplies evidence. Link architectural changes to the [decision register](architecture/SYSTEM_ARCHITECTURE.md#architecture-decision-records).

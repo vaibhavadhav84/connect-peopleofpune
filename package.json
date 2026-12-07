@@ -1,0 +1,21 @@
+{
+  "name": "connect-peopleofpune",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": "24.23.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "biome lint .",
+    "test:contracts": "turbo run test:contracts --filter=@people-of-pune/contracts",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "turbo": "2.11.14"
+  }
+}

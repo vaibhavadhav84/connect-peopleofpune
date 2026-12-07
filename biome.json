@@ -1,0 +1,46 @@
+{
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "**",
+      "!!**/.next",
+      "!!**/dist",
+      "!!**/node_modules",
+      "!!**/.turbo",
+      "!!**/next-env.d.ts"
+    ]
+  },
+  "javascript": {
+    "parser": {
+      "unsafeParameterDecoratorsEnabled": true
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended"
+    }
+  },
+  "overrides": [{
+    "includes": ["apps/web/src/**", "packages/contracts/src/**"],
+    "linter": {
+      "rules": {
+        "style": {
+          "noRestrictedImports": {
+            "level": "error",
+            "options": {
+              "patterns": [{
+                "group": ["@nestjs/**", "@prisma/**", "@people-of-pune/api", "@people-of-pune/api/**", "**/apps/api/**"],
+                "message": "Consume the public contracts package across the API boundary."
+              }]
+            }
+          }
+        }
+      }
+    }
+  }]
+}

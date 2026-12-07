@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+:root {
+  background: #f5f1e7;
+  color: #202d29;
+  font-family: system-ui, sans-serif;
+}
+
+h1 {
+  font-family: Georgia, "Times New Roman", serif;
+}

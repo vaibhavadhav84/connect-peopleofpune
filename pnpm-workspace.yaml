@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packages/*
+
+strictPeerDependencies: true
+autoInstallPeers: false
+engineStrict: true

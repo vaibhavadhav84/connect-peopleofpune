@@ -1,0 +1,9 @@
+{
+  "name": "@people-of-pune/tsconfig",
+  "private": true,
+  "version": "0.1.0",
+  "exports": {
+    "./base.json": "./base.json",
+    "./node.json": "./node.json"
+  }
+}
