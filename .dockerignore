@@ -9,5 +9,6 @@
 **/dist
 **/*.tsbuildinfo
 **/next-env.d.ts
+apps/web/AGENTS.md
 .pnpm-store
 docs

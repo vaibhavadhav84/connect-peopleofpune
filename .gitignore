@@ -5,6 +5,8 @@ dist/
 .pnpm-store/
 *.tsbuildinfo
 next-env.d.ts
+# Next 16.5 writes this file when the dev server starts.
+/apps/web/AGENTS.md
 .env
 .env.*
 !.env.example
