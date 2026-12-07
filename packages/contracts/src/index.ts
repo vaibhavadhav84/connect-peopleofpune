@@ -6,3 +6,5 @@ export const unavailable = z.object({ status: z.literal("unavailable") });
 
 export type Liveness = z.infer<typeof liveness>;
 export type Readiness = z.infer<typeof ready> | z.infer<typeof unavailable>;
+
+export * from "./profiles.js";

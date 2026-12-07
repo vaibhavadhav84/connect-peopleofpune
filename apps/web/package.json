@@ -11,7 +11,10 @@
   "dependencies": {
     "next": "16.5.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "@supabase/supabase-js": "2.120.0",
+    "@people-of-pune/contracts": "workspace:*",
+    "@tanstack/react-query": "5.108.4"
   },
   "devDependencies": {
     "@people-of-pune/tsconfig": "workspace:*",

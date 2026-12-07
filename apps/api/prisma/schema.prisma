@@ -1,0 +1,36 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+  moduleFormat = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas = ["pune"]
+}
+
+model Member {
+  id        String   @id @db.Uuid
+  role      String   @default("member")
+  status    String   @default("active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  profile   Profile?
+
+  @@map("member")
+  @@schema("pune")
+}
+
+model Profile {
+  memberId    String  @id @map("member_id") @db.Uuid
+  member      Member  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  displayName String  @map("display_name")
+  headline    String  @default("")
+  avatarId    String  @map("avatar_id")
+  listed      Boolean @default(false)
+  revision    Int     @default(1)
+
+  @@map("profile")
+  @@schema("pune")
+}
