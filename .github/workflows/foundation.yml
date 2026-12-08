@@ -26,11 +26,13 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test:contracts
+      - run: pnpm test:world
       - run: pnpm build
       - run: pnpm smoke
       - name: Verify member identity and profiles in Chromium
         run: |
           pnpm exec playwright install --with-deps chromium
           pnpm test:identity
+          pnpm test:walk
       - name: Smoke-test production images and PostgreSQL
         run: sh scripts/smoke-compose.sh

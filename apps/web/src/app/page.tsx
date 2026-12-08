@@ -10,7 +10,10 @@ export default function HomePage() {
       <p className="mt-7 max-w-md text-lg leading-relaxed">
         We’re building a virtual neighbourhood where Pune’s professional community can meet.
       </p>
-      <Link className="primary mt-6 w-fit" href="/account">Open member account</Link>
+      <div className="mt-6 flex flex-wrap items-center gap-6">
+        <a className="primary" href="/hinjewadi">Explore Hinjewadi</a>
+        <Link className="text-button" href="/account">Open member account</Link>
+      </div>
     </main>
   );
 }

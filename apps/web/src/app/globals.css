@@ -31,3 +31,32 @@ button:disabled { opacity: .6; cursor: default; }
 :focus-visible { outline: 3px solid #94502c; outline-offset: 3px; }
 .check-field input { margin-right: .6rem; accent-color: #254b3c; }
 .feedback:not(:empty), .conflict { margin-top: 1rem; }
+
+.neighbourhood { width: min(calc(100% - 2rem), 72rem); margin: auto; }
+.neighbourhood header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.4rem 0; border-bottom: 1px solid #afbaac; }
+.neighbourhood a:hover, .world-entry a { text-decoration: underline; text-underline-offset: .2em; }
+.world-hero { display: grid; grid-template-columns: .8fr 1.2fr; align-items: center; gap: 2rem; margin: 2rem 0 1rem; }
+.world-hero h1 { font-size: clamp(3.5rem, 8vw, 7rem); line-height: 1; letter-spacing: -.055em; }
+.world-hero p { max-width: 27rem; margin-top: 1.3rem; line-height: 1.6; font-size: 1.15rem; }
+.world-hero img { width: 100%; height: auto; border-radius: .8rem; }
+.world-entry { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; padding-block: 1rem; }
+.world-entry p[role=status] { flex-basis: 100%; }
+.world-guide { border-block: 1px solid #afbaac; margin-top: 2rem; padding: 1.5rem 0 2rem; }
+.world-guide h2 { font: 2rem Georgia, serif; }
+.world-guide ol { margin-top: 1.1rem; display: grid; grid-template-columns: repeat(3,1fr); gap: 1.6rem; }
+.world-guide h3 { font-weight: 700; margin-bottom: .35rem; }
+.neighbourhood footer { padding: 1rem 0 2rem; font-size: .85rem; }
+.walk { position: relative; margin: 1rem 0; background: #233c34; color: white; border-radius: .7rem; }
+.walk-stage { height: clamp(19rem,62svh,42rem); touch-action: none; overflow: hidden; border-radius: .7rem .7rem 0 0; cursor: grab; }
+.walk-stage:active { cursor: grabbing; }
+.walk-location, .walk-exit { position: absolute; top: .85rem; padding: .55rem .9rem; background: #253f36; color: white; border-radius: .45rem; }
+.walk-location { left: .85rem; pointer-events: none; }
+.walk-exit { right: .85rem; min-height: 44px; }
+.walk-help { padding: .8rem 1rem; font-size: .9rem; }
+.walk-stick { display: none; position: absolute; bottom: 4.8rem; left: 1rem; width: 6.6rem; height: 6.6rem; border-radius: 50%; background: #20372edb; border: 2px solid #f1efd3; touch-action: none; user-select: none; text-align: center; line-height: 1.35; font-size: 1.25rem; align-items: center; justify-content: center; }
+@media (any-pointer: coarse) { .walk-stick { display: flex; } }
+@media (max-width: 640px) {
+  .world-hero { grid-template-columns: 1fr; gap: 1rem; margin-top: 1.5rem; }
+  .world-guide ol { grid-template-columns: 1fr; gap: 1rem; }
+  .world-hero p { margin-top: .6rem; }
+}

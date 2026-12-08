@@ -76,6 +76,7 @@ function ProfileScreen({ client, userId, signOut }: Props) {
         />
       )}
       <p className="feedback" role="status">{notice}</p>
+      {member.data?.onboarding === "complete" && !accessLost && !member.isError && <a className="text-button" href="/hinjewadi">Explore Hinjewadi</a>}
     </section>
   );
 }

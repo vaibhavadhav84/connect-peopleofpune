@@ -11,6 +11,8 @@ COPY apps/web/package.json apps/web/package.json
 COPY packages/contracts/package.json packages/contracts/package.json
 COPY packages/tsconfig/package.json packages/tsconfig/package.json
 
+COPY packages/world-data/package.json packages/world-data/package.json
+
 FROM workspace AS build
 RUN pnpm install --frozen-lockfile
 COPY apps apps
@@ -50,6 +52,7 @@ FROM base AS web
 ENV NODE_ENV=production PORT=3000
 COPY --from=web-deps /app/ ./
 COPY --from=build --chown=node:node /app/apps/web/.next apps/web/.next
+COPY --from=build /app/packages/world-data/dist packages/world-data/dist
 COPY --from=build /app/apps/web/public apps/web/public
 WORKDIR /app/apps/web
 USER node

@@ -1,0 +1,22 @@
+{
+  "name": "@people-of-pune/world-data",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    "./scene": "./dist/scene.js",
+    "./physics": "./dist/physics.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test:world": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.19.2"
+  },
+  "devDependencies": {
+    "@people-of-pune/tsconfig": "workspace:*",
+    "typescript": "5.9.3"
+  }
+}

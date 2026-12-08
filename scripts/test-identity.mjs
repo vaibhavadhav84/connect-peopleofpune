@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { checkMemberApi } from "./tests/check-member-api.mjs";
+import { checkWalkBrowser } from "./tests/check-walk-browser.mjs";
 import { checkMemberBrowser } from "./tests/check-member-browser.mjs";
 import { startLocalAuth } from "./tests/local-auth.mjs";
 
@@ -94,12 +95,14 @@ try {
   cleanup.push(await startApp("apps/api", ["dist/main.js"], {
     ...settings, API_HOST: "127.0.0.1", API_PORT: String(apiPort), DATABASE_URL: runtimeUrl,
   }, `${apiOrigin}/health/ready`));
-  await checkMemberApi(apiOrigin, auth, adminSql);
+  const walk = process.argv.includes("--walk");
+  if (!walk) await checkMemberApi(apiOrigin, auth, adminSql);
   if (!process.argv.includes("--api-only")) {
     cleanup.push(await startApp("apps/web", ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(webPort)], {
       ...settings, API_ORIGIN: apiOrigin,
     }, webOrigin));
-    await checkMemberBrowser(webOrigin, auth);
+    if (walk) await checkWalkBrowser(webOrigin, auth);
+    else await checkMemberBrowser(webOrigin, auth);
   }
 } finally {
   try {
