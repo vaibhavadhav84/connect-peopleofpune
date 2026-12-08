@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const text = (max: number) => z.string().refine(
-  (value) => Array.from(value).length <= max && !/[\u0000\uD800-\uDFFF]/u.test(value),
+  (value) => Array.from(value).length <= max && !value.includes("\0") && !/[\uD800-\uDFFF]/u.test(value),
   { message: `Use at most ${max} characters and omit null characters.` },
 );
 

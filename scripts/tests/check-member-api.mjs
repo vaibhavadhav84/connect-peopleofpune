@@ -1,3 +1,4 @@
+import { setTimeout } from "node:timers/promises";
 import assert from "node:assert/strict";
 
 export async function checkMemberApi(origin, auth, adminSql) {
@@ -17,7 +18,8 @@ export async function checkMemberApi(origin, auth, adminSql) {
 
   const account = auth.user("api-member@example.test");
   const token = auth.issue(account);
-  const otherToken = auth.issue(auth.user("other-member@example.test"));
+  const other = auth.user("other-member@example.test");
+  const otherToken = auth.issue(other);
   for (const invalid of [
     undefined, auth.issue(account, { exp: 1 }), auth.issue(account, { aud: "another-app" }),
     auth.issue(account, { iss: auth.origin }), auth.issue({ ...account, email_confirmed_at: null }),
@@ -69,5 +71,9 @@ export async function checkMemberApi(origin, auth, adminSql) {
   adminSql("UPDATE pune.member SET status = 'suspended' WHERE id = :'id'::uuid;", { id: account.id });
   for (const path of ["me", "avatars"]) error(await api(path, token), 403, "FORBIDDEN");
   error(await api("me/profile", token, "PATCH", { expectedRevision: 2, listed: false }), 403, "FORBIDDEN");
-  console.log("Passed signed identity, private bootstrap, simultaneous onboarding, revision conflict and suspension checks.");
+  auth.rotateKey();
+  // The verifier limits refreshes on unknown signing keys to once every five seconds.
+  await setTimeout(5100);
+  assert.equal((await api("me", auth.issue(other))).status, 200);
+  console.log("Passed signing-key rotation, signed identity, private bootstrap, simultaneous onboarding, revision conflict and suspension checks.");
 }

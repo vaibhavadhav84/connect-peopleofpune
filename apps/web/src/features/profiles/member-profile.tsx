@@ -3,6 +3,7 @@
 import {
   avatarCatalogue, me, myProfile, onboardingInput, type OnboardingInput, type Profile,
 } from "@people-of-pune/contracts";
+import Image from "next/image";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
@@ -141,7 +142,7 @@ function ProfileForm({ profile, avatars, save, reload, clearNotice }: {
             <label key={avatar.id} className="avatar-choice">
               <input type="radio" name="avatar" checked={draft.avatarId === avatar.id} onChange={() => edit({ avatarId: avatar.id })} />
               <span className="avatar-tile">
-                <img src={avatar.previewUrl} width="128" height="128" alt="" />
+                <Image unoptimized src={avatar.previewUrl} width="128" height="128" alt="" />
                 <span>{avatar.label}</span>
               </span>
             </label>
@@ -154,9 +155,10 @@ function ProfileForm({ profile, avatars, save, reload, clearNotice }: {
       <label htmlFor="headline">Headline
         <input id="headline" disabled={busy} value={draft.headline ?? ""} placeholder="What do you do?" onChange={(e) => edit({ headline: e.target.value })} />
       </label>
-      <label className="check-field"><input type="checkbox" checked={draft.listed ?? false} disabled={busy} onChange={(e) => edit({ listed: e.target.checked })} />
+      <label className="check-field"><input type="checkbox" aria-describedby="directory-visibility" checked={draft.listed ?? false} disabled={busy} onChange={(e) => edit({ listed: e.target.checked })} />
         List me in the people directory
       </label>
+      <p id="directory-visibility" className="text-sm">Listing is optional. When the neighbourhood opens, people you meet there can see your profile even if you leave this unchecked.</p>
       {stale && <div role="alert" className="conflict">
         Your profile changed elsewhere. Reload the saved version before editing again.
         <button type="button" className="text-button" disabled={busy} onClick={loadLatest}>Reload saved profile</button>

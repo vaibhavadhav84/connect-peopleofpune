@@ -1,5 +1,6 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
+  "globalPassThroughEnv": ["PG_BIN", "CHROMIUM_EXECUTABLE_PATH"],
   "tasks": {
     "build": {
       "dependsOn": [

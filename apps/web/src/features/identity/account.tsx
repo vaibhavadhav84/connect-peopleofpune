@@ -3,7 +3,7 @@
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState, type FormEvent } from "react";
 import { MemberProfile } from "../profiles/member-profile";
-import { memberClient } from "./session";
+import { clearTabSession, memberClient } from "./session";
 
 function EmailSignIn({ client }: { client: SupabaseClient }) {
   const [email, setEmail] = useState("");
@@ -66,33 +66,40 @@ function EmailSignIn({ client }: { client: SupabaseClient }) {
           <button type="button" disabled={busy} onClick={() => { setSentTo(""); setCode(""); setMessage(""); }}>Change email</button>
         </div>
       )}
-      <p className="feedback" role="status">{message}</p>
+      <p className="feedback" role={message.startsWith("That code") || message.startsWith("We couldn’t") ? "alert" : "status"}>{message}</p>
     </section>
   );
 }
 
 export function Account({ url, publishableKey }: { url: string; publishableKey: string }) {
   const [client, setClient] = useState<SupabaseClient>();
+  const [signingOut, setSigningOut] = useState(false);
   const [session, setSession] = useState<Session | null>();
-  const [notice, setNotice] = useState("");
   useEffect(() => {
     const sdk = memberClient(url, publishableKey);
     setClient(sdk);
     const { data } = sdk.auth.onAuthStateChange((_event, current) => {
       setSession(current);
-      if (current) setNotice("");
     });
     return () => data.subscription.unsubscribe();
   }, [url, publishableKey]);
 
   async function signOut() {
     if (!client) return;
+    setSigningOut(true);
     setSession(null);
     const result = await client.auth.signOut({ scope: "local" }).catch(() => ({ error: true }));
-    if (result.error) setNotice("Signed out of this tab. The sign-in service could not confirm remote sign-out.");
+    if (result.error) {
+      await client.auth.stopAutoRefresh();
+      clearTabSession(url);
+      window.location.replace("/account");
+      return;
+    }
+    setSigningOut(false);
   }
 
+  if (signingOut) return <p role="status">Signing out…</p>;
   if (!client || session === undefined) return <p role="status">Opening your account…</p>;
   if (session) return <MemberProfile key={session.user.id} client={client} userId={session.user.id} signOut={signOut} />;
-  return <><EmailSignIn client={client} /><p role="status">{notice}</p></>;
+  return <EmailSignIn client={client} />;
 }

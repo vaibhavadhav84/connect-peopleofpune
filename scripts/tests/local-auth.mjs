@@ -4,9 +4,12 @@ import { createServer } from "node:http";
 
 // Supabase Auth protocol fixture for local testing. All codes stay in memory.
 export async function startLocalAuth(browserOrigin) {
-  const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
-  const kid = randomUUID();
-  const jwk = { ...publicKey.export({ format: "jwk" }), kid, alg: "ES256", use: "sig" };
+  function signingKey() {
+    const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+    const jwk = { ...publicKey.export({ format: "jwk" }), kid: randomUUID(), alg: "ES256", use: "sig" };
+    return { jwk, privateKey };
+  }
+  let key = signingKey();
   const publishableKey = `sb_publishable_${randomUUID()}`;
   const accounts = new Map();
   const codes = new Map();
@@ -28,13 +31,13 @@ export async function startLocalAuth(browserOrigin) {
 
   function issue(account, overrides = {}, ttl = 3600) {
     const now = Math.floor(Date.now() / 1000);
-    const header = { alg: "ES256", kid, typ: "JWT" };
+    const header = { alg: "ES256", kid: key.jwk.kid, typ: "JWT" };
     const claims = {
       iss: `${origin}/auth/v1`, sub: account.id, aud: account.aud, role: account.role,
       iat: now, exp: now + ttl, email: account.email, jti: randomUUID(), ...overrides,
     };
     const payload = [header, claims].map((v) => Buffer.from(JSON.stringify(v)).toString("base64url")).join(".");
-    const signature = sign("sha256", Buffer.from(payload), { key: privateKey, dsaEncoding: "ieee-p1363" });
+    const signature = sign("sha256", Buffer.from(payload), { key: key.privateKey, dsaEncoding: "ieee-p1363" });
     const token = `${payload}.${signature.toString("base64url")}`;
     tokens.set(token, account);
     return token;
@@ -59,7 +62,7 @@ export async function startLocalAuth(browserOrigin) {
       res.end(value === undefined ? undefined : JSON.stringify(value));
     };
     if (req.method === "OPTIONS") return send(204);
-    if (path === "/auth/v1/.well-known/jwks.json") return send(200, { keys: [jwk] });
+    if (path === "/auth/v1/.well-known/jwks.json") return send(200, { keys: [key.jwk] });
     if (req.headers.apikey !== publishableKey) return send(401, { message: "Unknown publishable key" });
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
@@ -101,6 +104,7 @@ export async function startLocalAuth(browserOrigin) {
   origin = `http://127.0.0.1:${server.address().port}`;
   return {
     origin, publishableKey, user, issue,
+    rotateKey: () => { key = signingKey(); },
     codeFor: (email) => codes.get(email),
     refreshCount: () => refreshed,
     close: () => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }),

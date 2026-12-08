@@ -57,7 +57,10 @@ async function forward(request: NextRequest, ctx: RouteContext<"/api/v1/[...path
       method: request.method, headers: { authorization, "Content-Type": "application/json" },
       body, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
     });
-    return new Response(upstream.body, { status: upstream.status, headers: privateHeaders });
+    const headers = new Headers(privateHeaders);
+    const retryAfter = upstream.headers.get("retry-after");
+    if (retryAfter) headers.set("Retry-After", retryAfter);
+    return new Response(upstream.body, { status: upstream.status, headers });
   } catch {
     return failure(503, "UNAVAILABLE", "The member service is temporarily unavailable.");
   }

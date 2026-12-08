@@ -50,6 +50,14 @@ export async function checkMemberBrowser(origin, auth) {
     await expect(page.getByLabel("Display name")).toHaveValue("");
     await expect(page.getByLabel("Headline")).toHaveValue("");
     await expect(page.getByLabel("List me in the people directory")).not.toBeChecked();
+    // A failed provider logout must also clear the persisted tab session.
+    await page.route("**/auth/v1/logout**", (route) => route.fulfill({
+      status: 400, contentType: "application/json", body: JSON.stringify({ message: "Unavailable" }),
+    }));
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await expect(page.getByLabel("Email address")).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel("Email address")).toBeVisible();
     console.log("Passed browser OTP, refresh, avatar selection, persistent edit, sign-out and account switching.");
   } finally {
     await browser.close();

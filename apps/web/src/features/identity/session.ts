@@ -21,3 +21,10 @@ export function memberClient(url: string, key: string) {
   project = url;
   return client;
 }
+
+export function clearTabSession(url: string) {
+  const slot = `people-of-pune:${url}:auth`;
+  for (const key of Object.keys(sessionStorage)) {
+    if (key === slot || key.startsWith(`${slot}-`)) sessionStorage.removeItem(key);
+  }
+}

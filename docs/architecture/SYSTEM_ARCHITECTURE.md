@@ -71,3 +71,9 @@ Node 24.23.0 and pnpm 12.26.0 are pinned. The registry manifests were rechecked 
 | Web, API and contracts | TypeScript 5.9.3 compiles each workspace. Web and API use Node declarations 24.19.4. Web uses React declarations 19.3.3 and DOM declarations 19.3.0. | TypeScript Apache-2.0, type declarations MIT. DOM declarations require React declarations ^19.3.0. [TypeScript](https://registry.npmjs.org/typescript/5.9.3) · [React DOM types](https://registry.npmjs.org/@types%2freact-dom/19.3.0) |
 
 The foundation lockfile passed the registry audit on 2026-12-07. Next.js announced a security release scheduled for 15 December. Review the published advisories and applicable patch before a hosted release. [Next.js release notice](https://nextjs.org/blog/upcoming-nextjs-security-release-december-2026) · [Nest advisories](https://github.com/nestjs/nest/security/advisories)
+
+### Phase 02 resolved dependencies
+
+The API uses Prisma CLI/client/pg adapter 7.10.1 for PostgreSQL and jose 6.3.0 for signature verification. The web workspace uses Supabase JS 2.120.0 and TanStack React Query 5.108.4. Playwright 1.65.2 runs the browser acceptance test. These stable releases passed the Node 24 strict-peer resolution. The Prisma packages and Playwright use Apache-2.0. The other packages use MIT.
+
+**ADR-007 · 8 December 2026 · implemented.** Scope a transitive override to `@prisma/config@7.10.1>effect` to select the fixed Effect 3.22.1 release. The original CLI graph used affected 3.20.0. Generation and migration tests exercise this override. Remove it once Prisma ships a patched dependency. [Upstream advisory](https://github.com/advisories/GHSA-7589-6fvf-x4pw)

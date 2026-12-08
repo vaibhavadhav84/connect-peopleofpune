@@ -1,12 +1,12 @@
 # Implementation tracker
 
-Snapshot on 7 December 2026. The baseline on `feature/project-foundation` at `aa3c934` consisted of a 17-byte README. The owner approved the Phase 00 design and authorised local Phase 01 implementation.
+Snapshot on 8 December 2026. The baseline on `feature/project-foundation` at `aa3c934` consisted of a 17-byte README. The owner approved the Phase 00 design and authorised local Phase 01 implementation.
 
 | Phase | Status | Evidence or next gate |
 | --- | --- | --- |
 | 00 · Requirements and architecture | Accepted | [Document index](../README.md), [ADRs and dependency evidence](architecture/SYSTEM_ARCHITECTURE.md), [ERD](database/DATABASE_SCHEMA.md), [HTTP](api/API_SPECIFICATION.md) and [socket contracts](api/WEBSOCKET_CONTRACTS.md). |
 | 01 · Foundation | Verified locally | Native and Linux container checks below. The hosted Actions run awaits publication. |
-| 02 · Identity and profiles | Awaiting owner review | [Entry scope and dependencies](DEVELOPMENT_ROADMAP.md#phase-02-entry-review), FR-01–03. |
+| 02 · Identity and profiles | Implemented, verified locally, hosted OTP pending | [Entry scope and dependencies](DEVELOPMENT_ROADMAP.md#phase-02-entry-review), FR-01–03. |
 | 03 · Hinjewadi and controls | Planned | Original blockout, licensed export, route and device measurements. |
 | 04 · Live world | Planned | FR-04–06, guarded joins, soak and reconnect results. |
 | 05 · Discovery and communication | Planned | FR-07–09, race and recovery results. |
@@ -42,8 +42,14 @@ Snapshot on 7 December 2026. The baseline on `feature/project-foundation` at `aa
 | R10 | Directory consent, evidence retention, account erasure, participant eligibility and moderation coverage need owner decisions. | Review first-entry copy, data lifecycle, staff access, escalation/response coverage and deletion handling before inviting the public. | Product + safety / 06–07 |
 | R11 | Browser auth storage and issuer key rotation can affect access across HTTP and existing sockets. | Exercise CSP, expiry, key rotation, logout, suspension and redaction with staging credentials. | Identity / 02 and 06 |
 
-**Current gate.** Phase 02 requires owner review. The foundation dependency group has resolved and passed its build checks. Prisma/Supabase and 3D/realtime dependencies retain their first-use compatibility gates. Recheck the announced December Next.js security release before hosting. Rendering performance, room capacity and recovery times remain pilot targets.
+**Current gate.** Phase 03 awaits review. The owner deferred the staging OTP run. The foundation, Prisma and Supabase SDK dependency groups passed their local build and integration checks. The 3D and realtime dependencies retain their first-use compatibility gates. Recheck the announced December Next.js security release before hosting. Rendering performance, room capacity and recovery times remain pilot targets.
 
 ## Updating this tracker
 
 Move a phase from proposed to authorised, in progress, verified and released as applicable. Record the date, reviewer, requirement IDs, commit or artifact digest, commands/test evidence, exceptions and next gate. Keep open decisions visible until the named role supplies evidence. Link architectural changes to the [decision register](architecture/SYSTEM_ARCHITECTURE.md#architecture-decision-records).
+
+## Phase 02 verification
+
+On 8 December 2026 the local API suite applied the real migration to disposable PostgreSQL and verified signed identity, signing-key rotation, confirmed email, suspended-account denial, private runtime grants, eight simultaneous onboarding requests with one creation, and conflicting revision updates with one winner. A mobile Chromium browser exercised the Supabase SDK with a loopback auth fixture, including invalid and valid OTP, session refresh, avatar selection, profile persistence, sign-out during a provider error and account switching. Hosted delivery remains pending a staging project and test mailbox.
+
+The production Compose stack passed on Linux arm64 with PostgreSQL 17.12. The migration upgraded a disposable Phase 01 volume and replayed with the inserted member and database metadata intact. The runtime login passed the column-level privilege checks. Both services became healthy, the anonymous member request returned 401 and the web container served the avatar preview. The frozen install, lint, typecheck, four contract tests, production build and native smoke checks also passed.

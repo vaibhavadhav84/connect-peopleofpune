@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function HomePage() {
   return (
     <main className="mx-auto flex min-h-svh max-w-5xl flex-col justify-center px-8 py-16 sm:px-16">
@@ -8,6 +10,7 @@ export default function HomePage() {
       <p className="mt-7 max-w-md text-lg leading-relaxed">
         We’re building a virtual neighbourhood where Pune’s professional community can meet.
       </p>
+      <Link className="primary mt-6 w-fit" href="/account">Open member account</Link>
     </main>
   );
 }

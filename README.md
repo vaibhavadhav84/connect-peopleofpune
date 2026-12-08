@@ -2,7 +2,7 @@
 
 People of Pune is an independent browser-based community and professional networking project. Its first planned neighbourhood is Hinjewadi, where members will be able to walk from a fictional office-campus gate to a tea stall, meet one another and exchange connection requests.
 
-**Project status · 7 December 2026.** Phase 01 provides a Next.js home page, NestJS health endpoints and a private PostgreSQL service for local development. The [tracker](docs/IMPLEMENTATION_TRACKER.md) records verification and the next review gate.
+**Project status · 8 December 2026.** Phase 02 adds email-code sign-in, onboarding, avatar presets and editable member profiles at `/account`. The [tracker](docs/IMPLEMENTATION_TRACKER.md) records verification and the next review gate.
 
 ## Run locally
 
@@ -16,7 +16,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the home page at `http://127.0.0.1:3000`. Liveness at `http://127.0.0.1:3001/health/live` returns `{"status":"ok"}`. Readiness at `/health/ready` returns 200 while serving and 503 while draining. The API accepts `API_HOST`, `API_PORT` and `LOG_LEVEL` from the process environment. Its Phase 01 probes require only the API process. Next development mode reloads page edits. Restart the dev command after changing API or shared contract code.
+Open the home page at `http://127.0.0.1:3000`. Liveness at `http://127.0.0.1:3001/health/live` returns `{"status":"ok"}`. Readiness at `/health/ready` returns 200 while serving and 503 while draining. The API accepts `API_HOST`, `API_PORT` and `LOG_LEVEL` from the process environment. Readiness checks the profile table whenever a database is configured. Next development mode reloads page edits. Restart the dev command after changing API or shared contract code.
 
 Run the same native checks as CI from the repository root.
 
@@ -30,7 +30,7 @@ pnpm smoke
 
 ## Run with Docker
 
-Use Docker Engine with the Compose plugin. For a persistent local database, copy `.env.example` to a new `.env` file and set `POSTGRES_PASSWORD` to a locally generated password. Keep it for subsequent starts of the same volume. Compose binds web and API ports to loopback. PostgreSQL is reachable only on the Compose network.
+Use Docker Engine with the Compose plugin. For a persistent local database, copy `.env.example` to a new `.env` file and set `POSTGRES_PASSWORD` and `POSTGRES_APP_PASSWORD` to independently generated passwords. Keep it for subsequent starts of the same volume. Compose binds web and API ports to loopback. PostgreSQL is reachable only on the Compose network.
 
 ```sh
 docker compose up --build --wait
@@ -38,7 +38,15 @@ docker compose ps
 docker compose down
 ```
 
-To test all three containers against an empty database, run `sh scripts/smoke-compose.sh`. It uses its own project name, temporary password and volume, checks both health endpoints and the page, counts product tables, and removes that project's resources on exit.
+To test the container stack against an empty database, run `sh scripts/smoke-compose.sh`. It provisions an isolated volume, upgrades the empty Phase 01 database, replays migrations, checks runtime grants, and verifies the protected API and avatar delivery.
+
+## Enable member accounts
+
+Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in the Compose environment. Use a dedicated project with email authentication enabled, asymmetric ES256 or RS256 signing keys, email confirmation enabled, and an email OTP template containing `{{ .Token }}`. Configure delivery and the approved site URL in Supabase. The browser uses tab-scoped storage. The API verifies the JWT and checks confirmed email against the provider. Keep the `pune` schema outside Supabase's exposed schemas.
+
+Compose applies the Prisma migration with the database owner and provisions a restricted application login before starting the API. For native development, export the same Supabase variables to both apps, use an owner `DIRECT_DATABASE_URL` ending in `?schema=pune` for `pnpm --filter @people-of-pune/api db:migrate`, then run `psql -X -v ON_ERROR_STOP=1 -f infra/runtime-access.sql` against that database as the owner with `POSTGRES_APP_PASSWORD` set. Start the API with a `DATABASE_URL` for `pune_runtime`, and keep the owner credentials out of the serving environment. The web proxy uses `API_ORIGIN` (default `http://127.0.0.1:3001`).
+
+After building, run `pnpm test:identity` with PostgreSQL tools available through `pg_config` or `PG_BIN`, and Chromium installed via `pnpm exec playwright install chromium` or selected with `CHROMIUM_EXECUTABLE_PATH`. The suite creates and removes its own database, signs test tokens locally and exercises the real browser SDK without sending email. Hosted OTP delivery is a separate staging check.
 
 ## Read the design
 

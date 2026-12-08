@@ -36,4 +36,8 @@ Keep incomplete social slices in isolated development/staging until blocking and
 
 ## Phase 02 entry review
 
-The proposed next slice covers verified email OTP, subject-to-member mapping, versioned Prisma migrations, idempotent onboarding, preset avatars and profile editing. Begin with contract review and synthetic identities. A separate Supabase staging project, approved redirect origins, a test mailbox and issuer configuration are needed for the real OTP acceptance run. The exit evidence is FR-01–03, including concurrent onboarding, stale profile edits, sign-out cache clearing and unauthorised access checks.
+The authorised Phase 02 slice covers verified email OTP, subject-to-member mapping, versioned Prisma migrations, idempotent onboarding, preset avatars and profile editing. Begin with contract review and synthetic identities. A separate Supabase staging project, approved redirect origins, a test mailbox and issuer configuration are needed for the real OTP acceptance run. The exit evidence is FR-01–03, including concurrent onboarding, stale profile edits, sign-out cache clearing and unauthorised access checks.
+
+## Phase 03 entry review
+
+Build the original Hinjewadi blockout and validate a three-landmark route, desktop and touch controls, shared collider data and the HTML fallback. Review the engine dependency pins, device availability and initial asset budget before implementation. The live room remains in Phase 04.

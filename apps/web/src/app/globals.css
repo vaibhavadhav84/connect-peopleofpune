@@ -9,3 +9,25 @@
 h1 {
   font-family: Georgia, "Times New Roman", serif;
 }
+
+.account-page { width: min(100% - 2rem, 38rem); margin: 3rem auto; }
+.wordmark { font: 600 1.3rem Georgia, serif; color: #435448; }
+.panel { margin: 1.25rem 0; padding: clamp(1.25rem, 5vw, 2.75rem); border: 1px solid #cccaba; background: #fffcf4; border-radius: 1rem; }
+.panel h1 { margin-bottom: .75rem; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.15; }
+.panel form { display: grid; gap: 1.15rem; margin: 1.5rem 0 .5rem; }
+.panel label, .panel legend { font-weight: 600; }
+.panel :where(input:not([type=radio], [type=checkbox])) { display: block; width: 100%; margin-top: .3rem; padding: .7rem .8rem; border: 1px solid #89978b; background: white; border-radius: .35rem; }
+.primary { padding: .75rem 1.2rem; border-radius: .4rem; background: #254b3c; color: #fff; font-weight: 600; }
+button { cursor: pointer; }
+button:disabled { opacity: .6; cursor: default; }
+.text-button, .secondary-actions button { text-decoration: underline; text-underline-offset: .2em; }
+.panel-heading, .secondary-actions { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.avatar-options { display: grid; grid-template-columns: repeat(3,1fr); gap: .5rem; margin-top: .5rem; }
+.avatar-choice { position: relative; cursor: pointer; }
+.avatar-choice input { position: absolute; top: .4rem; left: .4rem; accent-color: #254b3c; }
+.avatar-tile { display: grid; justify-items: center; border: 1px solid #acae9e; border-radius: .5rem; padding: .5rem; font-size: .85rem; }
+.avatar-tile img { width: 80px; image-rendering: pixelated; }
+.avatar-choice input:checked + span { background: #e7ecdf; outline: 2px solid #41634d; }
+:focus-visible { outline: 3px solid #94502c; outline-offset: 3px; }
+.check-field input { margin-right: .6rem; accent-color: #254b3c; }
+.feedback:not(:empty), .conflict { margin-top: 1rem; }
