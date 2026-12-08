@@ -7,6 +7,9 @@
 **/.next
 **/.turbo
 **/dist
+apps/api/src/generated
+test-results
+playwright-report
 **/*.tsbuildinfo
 **/next-env.d.ts
 apps/web/AGENTS.md

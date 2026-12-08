@@ -4,6 +4,7 @@ import {
 } from "@nestjs/common";
 import { liveness, ready, unavailable, type Liveness, type Readiness } from "@people-of-pune/contracts";
 import { setTimeout } from "node:timers/promises";
+import { Database } from "./platform/database.js";
 
 @Injectable()
 export class HealthState implements BeforeApplicationShutdown {
@@ -18,7 +19,10 @@ export class HealthState implements BeforeApplicationShutdown {
 
 @Controller("health")
 export class HealthController {
-  constructor(@Inject(HealthState) private readonly state: HealthState) {}
+  constructor(
+    @Inject(HealthState) private readonly state: HealthState,
+    @Inject(Database) private readonly db: Database,
+  ) {}
 
   @Get("live")
   @Header("Cache-Control", "no-store")
@@ -28,8 +32,8 @@ export class HealthController {
 
   @Get("ready")
   @Header("Cache-Control", "no-store")
-  readiness(): Readiness {
-    if (this.state.draining) {
+  async readiness(): Promise<Readiness> {
+    if (this.state.draining || !await this.db.ready()) {
       throw new HttpException(unavailable.parse({ status: "unavailable" }), HttpStatus.SERVICE_UNAVAILABLE);
     }
     return ready.parse({ status: "ready" });

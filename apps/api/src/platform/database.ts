@@ -10,6 +10,7 @@ export class Database implements OnApplicationShutdown {
 
   constructor() {
     const url = databaseUrl();
+    if (!url && process.env.SUPABASE_URL) throw new Error("Member sign-in requires a database");
     if (url) {
       this.client = new PrismaClient({
         adapter: new PrismaPg({ connectionString: url, max: 8, connectionTimeoutMillis: 2500 }, { schema: "pune" }),

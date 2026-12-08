@@ -3,6 +3,7 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 TURBO_TELEMETRY_DISABLED=1
 
 FROM base AS workspace
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 RUN npm install --global --no-audit --no-fund "$(node -p 'require("./package.json").packageManager')"
 COPY apps/api/package.json apps/api/package.json
@@ -16,6 +17,18 @@ COPY apps apps
 COPY packages packages
 COPY turbo.json ./
 RUN pnpm build
+
+FROM workspace AS migrate
+RUN apt-get update && apt-get install -y --no-install-recommends postgresql-client && rm -rf /var/lib/apt/lists/*
+RUN pnpm --filter @people-of-pune/api... install --frozen-lockfile
+COPY apps/api/prisma apps/api/prisma
+COPY apps/api/prisma.config.ts apps/api/prisma.config.ts
+COPY apps/api/src/platform/database-url.ts apps/api/src/platform/database-url.ts
+COPY infra/runtime-access.sql /app/infra/runtime-access.sql
+WORKDIR /app/apps/api
+RUN pnpm exec prisma generate
+USER node
+CMD ["sh", "-ec", "pnpm db:migrate && psql -X -v ON_ERROR_STOP=1 -f /app/infra/runtime-access.sql"]
 
 FROM workspace AS api-deps
 RUN pnpm --filter @people-of-pune/api... install --prod --frozen-lockfile
@@ -37,6 +50,7 @@ FROM base AS web
 ENV NODE_ENV=production PORT=3000
 COPY --from=web-deps /app/ ./
 COPY --from=build --chown=node:node /app/apps/web/.next apps/web/.next
+COPY --from=build /app/apps/web/public apps/web/public
 WORKDIR /app/apps/web
 USER node
 EXPOSE 3000

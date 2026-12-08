@@ -2,6 +2,13 @@ import "reflect-metadata";
 import { isIP } from "node:net";
 import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { VerifiedMember } from "./modules/identity/identity.js";
+import { ProfilesController } from "./modules/profiles/profiles.controller.js";
+import { ProfilesService } from "./modules/profiles/profiles.service.js";
+import { Database } from "./platform/database.js";
+import { MemberErrorFilter } from "./platform/http-errors.js";
 import { pino } from "pino";
 import { z } from "zod";
 import { HealthController, HealthState } from "./health.js";
@@ -12,7 +19,10 @@ const config = z.object({
   LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error", "fatal", "silent"]).default("info"),
 });
 
-@Module({ controllers: [HealthController], providers: [HealthState] })
+@Module({
+  controllers: [HealthController, ProfilesController],
+  providers: [HealthState, Database, VerifiedMember, ProfilesService],
+})
 class AppModule {}
 
 const logger = pino({
@@ -31,7 +41,15 @@ async function main(): Promise<void> {
 
   const { API_HOST, API_PORT, LOG_LEVEL } = settings.data;
   logger.level = LOG_LEVEL;
-  const app = await NestFactory.create(AppModule, { logger: false, abortOnError: false });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: false, abortOnError: false, bodyParser: false,
+  });
+  app.use("/api/v1", (_req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  });
+  app.useBodyParser("json", { limit: "16kb" });
+  app.useGlobalFilters(new MemberErrorFilter(app.getHttpAdapter(), logger));
   app.enableShutdownHooks(["SIGTERM", "SIGINT"]);
   await app.listen(API_PORT, API_HOST);
   logger.info({ host: API_HOST, port: API_PORT }, "Ready to serve");

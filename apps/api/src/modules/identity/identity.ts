@@ -1,9 +1,11 @@
 import { Injectable, type CanActivate, type ExecutionContext, createParamDecorator } from "@nestjs/common";
 import { createRemoteJWKSet, errors, jwtVerify } from "jose";
 import { z } from "zod";
+import type { ServerResponse } from "node:http";
 import { memberError, unauthenticated } from "../../platform/errors.js";
 
 interface MemberRequest {
+  method: string;
   headers: { authorization?: string };
   memberId?: string;
 }
@@ -18,6 +20,8 @@ const confirmedUser = z.object({
 
 @Injectable()
 export class VerifiedMember implements CanActivate {
+  private readonly reads = new Map<string, number>();
+  private minute = -1;
   private readonly issuer?: string;
   private readonly keys?: ReturnType<typeof createRemoteJWKSet>;
   private readonly publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -53,10 +57,27 @@ export class VerifiedMember implements CanActivate {
       });
       id = claims.parse(payload).sub;
     } catch (error) {
-      if (error instanceof errors.JWKSTimeout || error instanceof TypeError) {
+      if (error instanceof errors.JWKSTimeout || error instanceof TypeError ||
+          (error instanceof errors.JOSEError && error.code === "ERR_JOSE_GENERIC")) {
         throw memberError(503, "UNAVAILABLE", "Identity verification is temporarily unavailable.");
       }
       throw unauthenticated();
+    }
+
+    if (request.method === "GET") {
+      const now = Date.now();
+      const minute = Math.floor(now / 60000);
+      if (minute !== this.minute) {
+        this.minute = minute;
+        this.reads.clear();
+      }
+      const count = this.reads.get(id) ?? 0;
+      if (count >= 120) {
+        context.switchToHttp().getResponse<ServerResponse>()
+          .setHeader("Retry-After", Math.ceil(((minute + 1) * 60000 - now) / 1000));
+        throw memberError(429, "RATE_LIMITED", "Please wait before loading your account again.");
+      }
+      this.reads.set(id, count + 1);
     }
 
     // A correctly signed Supabase access token can also belong to a phone-only user.

@@ -32,7 +32,16 @@
       "passThroughEnv": [
         "API_PORT",
         "API_HOST",
-        "LOG_LEVEL"
+        "LOG_LEVEL",
+        "DATABASE_URL",
+        "PGHOST",
+        "PGPORT",
+        "PGUSER",
+        "PGPASSWORD",
+        "PGDATABASE",
+        "SUPABASE_URL",
+        "SUPABASE_PUBLISHABLE_KEY",
+        "API_ORIGIN"
       ]
     }
   }

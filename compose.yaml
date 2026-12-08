@@ -1,10 +1,19 @@
 name: people-of-pune
+x-db-connection: &db-connection
+  PGHOST: db
+  PGDATABASE: peopleofpune
+x-auth: &auth
+  SUPABASE_URL: ${SUPABASE_URL:-}
+  SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
 services:
   web:
     build:
       context: .
       dockerfile: infra/Dockerfile
       target: web
+    environment:
+      <<: *auth
+      API_ORIGIN: http://api:3001
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
     healthcheck:
@@ -17,6 +26,13 @@ services:
       context: .
       dockerfile: infra/Dockerfile
       target: api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: [*db-connection, *auth]
+      PGUSER: pune_runtime
+      PGPASSWORD: ${POSTGRES_APP_PASSWORD:?Set a distinct password for the API database role}
     ports:
       - "127.0.0.1:${API_PORT:-3001}:3001"
     healthcheck:
@@ -24,6 +40,19 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+  migrate:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+      target: migrate
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *db-connection
+      PGUSER: pune_local
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local PostgreSQL password}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?Set a distinct password for the API database role}
   db:
     image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
     environment:

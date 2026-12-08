@@ -1,0 +1,16 @@
+-- Run after migrate deploy as the owner of this dedicated local database.
+-- Keep the login separate from the owner that creates tables and applies migrations.
+\set ON_ERROR_STOP on
+\getenv runtime_password POSTGRES_APP_PASSWORD
+BEGIN;
+SELECT pg_advisory_xact_lock(hashtextextended('pune_runtime provisioning', 0));
+SELECT 'CREATE ROLE pune_runtime LOGIN'
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'pune_runtime')
+\gexec
+ALTER ROLE pune_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS
+    PASSWORD :'runtime_password';
+GRANT USAGE ON SCHEMA pune TO pune_runtime;
+GRANT SELECT, INSERT (id), UPDATE (updated_at) ON pune.member TO pune_runtime;
+GRANT SELECT, INSERT, UPDATE (display_name, headline, avatar_id, listed, revision)
+    ON pune.profile TO pune_runtime;
+COMMIT;
