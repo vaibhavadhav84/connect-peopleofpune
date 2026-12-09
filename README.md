@@ -70,3 +70,9 @@ The MVP design places the world and accessible directory in Next.js. One long-ru
 ## Reference and ownership
 
 The Bengaluru site and the People of City organisation describe exploration as a way to meet people. Pune uses that product idea with its own setting, code, artwork and interaction design. The upstream repository URL returned “Not Found” from the public GitHub API during this review. Its internals and asset permissions remain unverified. Each Pune asset needs its own provenance record before inclusion. [People of Bengaluru](https://peopleofbengaluru.com/) · [People of City](https://github.com/peopleofcity) · [Reference repository](https://github.com/peopleofcity/peopleofcity)
+
+## Live multiplayer
+
+Two members with completed profiles can enter Hinjewadi in separate browser sessions and meet at the tea stall. The API owns one 24-member room. A second controller for the same member takes over the existing slot.
+
+Native development and Compose use the API on loopback port 3001 by default. For a hosted single-origin deployment, forward WebSocket upgrades on `/socket.io/` to the same API process as REST. For separate public origins, set `PUBLIC_REALTIME_ORIGIN` in the web runtime to the HTTPS API origin. After building, run `pnpm test:room` for transport and capacity checks and `pnpm test:walk` for the two-browser journey. Both use the local identity-test prerequisites above.

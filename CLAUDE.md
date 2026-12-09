@@ -1,6 +1,6 @@
 # Working in connect-peopleofpune
 
-Read the [tracker](docs/IMPLEMENTATION_TRACKER.md) for the authorised phase and the [roadmap](docs/DEVELOPMENT_ROADMAP.md) for its exit criteria. The owner approved Phase 02 identity and profiles with local verification. Hosted OTP delivery is pending. Phase 03 local exploration is authorised. Phase 04 awaits review. Push to GitHub only on an explicit instruction.
+Read the [tracker](docs/IMPLEMENTATION_TRACKER.md) for the authorised phase and the [roadmap](docs/DEVELOPMENT_ROADMAP.md) for its exit criteria. The owner approved Phase 02 identity and profiles with local verification. Hosted OTP delivery is pending. Phase 03 local exploration is authorised. Phase 04 live-room implementation is authorised. Push to GitHub only on an explicit instruction.
 
 ## Making a change
 

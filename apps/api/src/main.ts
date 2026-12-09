@@ -4,6 +4,7 @@ import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { LiveRoom } from "./modules/world/room.js";
 import { VerifiedMember } from "./modules/identity/identity.js";
 import { ProfilesController } from "./modules/profiles/profiles.controller.js";
 import { ProfilesService } from "./modules/profiles/profiles.service.js";
@@ -21,7 +22,7 @@ const config = z.object({
 
 @Module({
   controllers: [HealthController, ProfilesController],
-  providers: [HealthState, Database, VerifiedMember, ProfilesService],
+  providers: [LiveRoom, HealthState, Database, VerifiedMember, ProfilesService],
 })
 class AppModule {}
 
@@ -51,6 +52,7 @@ async function main(): Promise<void> {
   app.useBodyParser("json", { limit: "16kb" });
   app.useGlobalFilters(new MemberErrorFilter(app.getHttpAdapter(), logger));
   app.enableShutdownHooks(["SIGTERM", "SIGINT"]);
+  await app.get(LiveRoom).attach(app.getHttpServer());
   await app.listen(API_PORT, API_HOST);
   logger.info({ host: API_HOST, port: API_PORT }, "Ready to serve");
 }

@@ -13,6 +13,7 @@ services:
       target: web
     environment:
       <<: *auth
+      PUBLIC_REALTIME_ORIGIN: ${PUBLIC_REALTIME_ORIGIN:-http://127.0.0.1:${API_PORT:-3001}}
       API_ORIGIN: http://api:3001
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"

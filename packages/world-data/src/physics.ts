@@ -31,6 +31,12 @@ export function createWalk() {
   const cameraProbe = new RAPIER.Ball(.16);
   world.step();
   return {
+    restore(position: [number, number, number]) {
+      const [x,y,z]=position;
+      body.setTranslation({x,y,z},true);
+      body.setNextKinematicTranslation({x,y,z});
+      world.step();
+    },
     position: () => body.translation(),
     step(x: number, z: number) {
       const scale = scene.speed * scene.tick / Math.max(1, Math.hypot(x, z));

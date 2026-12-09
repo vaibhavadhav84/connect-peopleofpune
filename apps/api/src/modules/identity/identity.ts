@@ -45,16 +45,25 @@ export class VerifiedMember implements CanActivate {
     const request = context.switchToHttp().getRequest<MemberRequest>();
     const token = /^Bearer ([^\s]+)$/i.exec(request.headers.authorization ?? "")?.[1];
     if (!token) throw unauthenticated();
+    const readResponse = request.method === "GET" ? context.switchToHttp().getResponse<ServerResponse>() : undefined;
+    const { id } = await this.verify(token, readResponse);
+    request.memberId = id;
+    return true;
+  }
+
+  async verify(token: string, readResponse?: ServerResponse) {
     if (!this.keys || !this.issuer || !this.publishableKey) {
       throw memberError(503, "UNAVAILABLE", "Member sign-in is unavailable.");
     }
 
     let id: string;
+    let expires: number;
     try {
       const { payload } = await jwtVerify(token, this.keys, {
         algorithms: ["ES256", "RS256"], issuer: this.issuer, audience: "authenticated",
         requiredClaims: ["exp", "sub", "iat"],
       });
+      expires = z.number().int().parse(payload.exp) * 1000;
       id = claims.parse(payload).sub;
     } catch (error) {
       if (error instanceof errors.JWKSTimeout || error instanceof TypeError ||
@@ -64,7 +73,7 @@ export class VerifiedMember implements CanActivate {
       throw unauthenticated();
     }
 
-    if (request.method === "GET") {
+    if (readResponse) {
       const now = Date.now();
       const minute = Math.floor(now / 60000);
       if (minute !== this.minute) {
@@ -73,7 +82,7 @@ export class VerifiedMember implements CanActivate {
       }
       const count = this.reads.get(id) ?? 0;
       if (count >= 120) {
-        context.switchToHttp().getResponse<ServerResponse>()
+        readResponse
           .setHeader("Retry-After", Math.ceil(((minute + 1) * 60000 - now) / 1000));
         throw memberError(429, "RATE_LIMITED", "Please wait before loading your account again.");
       }
@@ -91,7 +100,6 @@ export class VerifiedMember implements CanActivate {
     if (!user.ok) throw unauthenticated();
     const result = confirmedUser.safeParse(await user.json().catch(() => null));
     if (!result.success || result.data.id !== id) throw unauthenticated();
-    request.memberId = id;
-    return true;
+    return { id, expires };
   }
 }

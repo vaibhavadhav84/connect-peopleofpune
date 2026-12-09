@@ -1,3 +1,4 @@
+import { realtimeOrigin } from "../../features/world/public-origin";
 import { connection } from "next/server";
 import { hinjewadi } from "@people-of-pune/world-data/scene";
 import { publicIdentityConfig } from "../../features/identity/public-config";
@@ -18,7 +19,7 @@ export default async function HinjewadiPage() {
         <p>Walk the campus promenade, from the tea counter to the bus shelter.</p></div>
       <img src="/world/hinjewadi.webp" alt="An overhead view of the campus gate, striped tea stall and green transit shelter along the promenade." width="1120" height="760"/>
     </div>
-    <WorldEntry project={publicIdentityConfig()}/>
+    <WorldEntry origin={realtimeOrigin()} project={publicIdentityConfig()}/>
     <section className="world-guide" id="landmarks" aria-label="Landmark guide">
       <h2>Landmark guide</h2><ol>{hinjewadi.landmarks.map((point, index) =>
         <li key={point.name}><h3>{point.name}</h3><p>{directions[index]}</p></li>)}</ol>

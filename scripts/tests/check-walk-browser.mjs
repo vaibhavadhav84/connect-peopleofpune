@@ -2,22 +2,30 @@ import assert from "node:assert/strict";
 import { chromium, expect } from "@playwright/test";
 
 export async function checkWalkBrowser(origin, auth) {
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || undefined,
-    args: ["--enable-unsafe-swiftshader"] });
-  try {
-    for (const touch of [false, true]) {
-      const context = await browser.newContext({
-        viewport: touch ? {width:390,height:844} : {width:1440,height:900},
-        isMobile:touch, hasTouch:touch, reducedMotion:"reduce",
-      });
-      try {
-        await walkRoute(context, origin, auth, touch);
-      } finally { await context.close(); }
-    }
-  } finally { await browser.close(); }
+  let ready=0;
+  let release;
+  const bothReady=new Promise(resolve=>{release=resolve;});
+  async function atSpawn(){
+    if(++ready===2)release();
+    let timeout;
+    try {
+      await Promise.race([bothReady,new Promise((_,reject)=>{
+        timeout=setTimeout(()=>reject(new Error("Second walker did not reach spawn")),45000);
+      })]);
+    } finally {clearTimeout(timeout);}
+  }
+  await Promise.all([false,true].map(async touch=>{
+    const browser=await chromium.launch({ executablePath:process.env.CHROMIUM_EXECUTABLE_PATH || undefined,
+      args:["--enable-unsafe-swiftshader"] });
+    try {
+      const context=await browser.newContext({viewport:touch?{width:390,height:844}:{width:1440,height:900},
+        isMobile:touch,hasTouch:touch,reducedMotion:"reduce"});
+      await walkRoute(context,origin,auth,touch,atSpawn);
+    } finally {await browser.close();}
+  }));
 }
 
-async function walkRoute(context, origin, auth, touch) {
+async function walkRoute(context, origin, auth, touch, atSpawn) {
   const page = await context.newPage();
   page.on("pageerror", (error) => console.error(error.message));
   const cdp = await context.newCDPSession(page);
@@ -63,6 +71,8 @@ async function walkRoute(context, origin, auth, touch) {
     }
     requestAnimationFrame(sample);
   });
+  await atSpawn();
+  await expect(page.getByLabel("Other walkers")).toContainText("Promenade");
   const stage = page.getByRole("application",{name:"Hinjewadi walking controls"});
   await stage.scrollIntoViewIfNeeded();
   if (touch) {
@@ -76,6 +86,7 @@ async function walkRoute(context, origin, auth, touch) {
   }
   for (const mark of ["Campus gate","Tea stall","Transit stop"]) {
     await expect(location).toHaveText(mark,{timeout:20000});
+    if(mark==="Tea stall")await expect(page.getByLabel("Other walkers")).toContainText("Tea stall",{timeout:5000});
   }
   if (touch) await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
   else await page.keyboard.up("w");

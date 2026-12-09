@@ -32,7 +32,7 @@ A snapshot is addressed to one receiver. `lastProcessedSeq` acknowledges only th
   "lastProcessedSeq":9,
   "players":[{
     "id":"56d91550-64d1-4d35-95b5-36ca5a0265a1",
-    "avatarId":"pilot-01",
+    "avatarId":"banyan",
     "position":[3.4,0.9,-2.5],
     "yaw":1.57
   }]

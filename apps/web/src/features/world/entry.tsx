@@ -5,7 +5,7 @@ import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, ty
 import { memberClient } from "../identity/session";
 import { memberRequest } from "../identity/member-api";
 
-const Walk = lazy(() => import("./walk"));
+const Walk = lazy(() => import("./live"));
 
 class RenderBoundary extends Component<{ children: ReactNode; failed: () => void }, { error: boolean }> {
   state = { error: false };
@@ -14,7 +14,7 @@ class RenderBoundary extends Component<{ children: ReactNode; failed: () => void
   render() { return this.state.error ? null : this.props.children; }
 }
 
-export function WorldEntry({ project }: { project: { url: string; key: string } | null }) {
+export function WorldEntry({ project, origin }: { origin: string; project: { url: string; key: string } | null }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [checking, setChecking] = useState(false);
   const [notice, setNotice] = useState("");
@@ -62,8 +62,8 @@ export function WorldEntry({ project }: { project: { url: string; key: string } 
       if (!attempt.signal.aborted) setChecking(false);
     }
   }
-  if (profile) return <RenderBoundary failed={failed}><Suspense fallback={<p role="status">Loading the 3D engine…</p>}>
-    <Walk avatar={profile.avatarId} leave={leave} failed={failed}/>
+  if (profile && project) return <RenderBoundary failed={failed}><Suspense fallback={<p role="status">Loading the 3D engine…</p>}>
+    <Walk profile={profile} project={project} origin={origin} leave={leave} failed={failed}/>
   </Suspense></RenderBoundary>;
   return <div className="world-entry">
     {project ? <button ref={enterButton} className="primary" onClick={enter} disabled={checking} type="button">

@@ -8,7 +8,7 @@ Snapshot on 8 December 2026. The baseline on `feature/project-foundation` at `aa
 | 01 · Foundation | Verified locally | Native and Linux container checks below. The hosted Actions run awaits publication. |
 | 02 · Identity and profiles | Implemented, verified locally, hosted OTP pending | [Entry scope and dependencies](DEVELOPMENT_ROADMAP.md#phase-02-entry-review), FR-01–03. |
 | 03 · Hinjewadi and controls | Implemented locally | Original Blender export, shared Rapier controller and HTML guide. Physical-device performance and resident review pending. |
-| 04 · Live world | Planned | FR-04–06, guarded joins, soak and reconnect results. |
+| 04 · Live world | In progress | Local two-member walk, controller handover and capacity checks. Full-room soak pending. |
 | 05 · Discovery and communication | Planned | FR-07–09, race and recovery results. |
 | 06 · Member safety | Planned | FR-10–13, moderation and cross-surface blocking results. |
 | 07 · Pilot readiness | Planned | Quality gates, named operators, restore, deployment and product sign-off. |
@@ -42,7 +42,7 @@ Snapshot on 8 December 2026. The baseline on `feature/project-foundation` at `aa
 | R10 | Directory consent, evidence retention, account erasure, participant eligibility and moderation coverage need owner decisions. | Review first-entry copy, data lifecycle, staff access, escalation/response coverage and deletion handling before inviting the public. | Product + safety / 06–07 |
 | R11 | Browser auth storage and issuer key rotation can affect access across HTTP and existing sockets. | Exercise CSP, expiry, key rotation, logout, suspension and redaction with staging credentials. | Identity / 02 and 06 |
 
-**Current gate.** Phase 03 local implementation is authorised. Phase 04 awaits review. The owner deferred the staging OTP run. The foundation, Prisma and Supabase SDK dependency groups passed their local build and integration checks. The 3D and realtime dependencies retain their first-use compatibility gates. Recheck the announced December Next.js security release before hosting. Rendering performance, room capacity and recovery times remain pilot targets.
+**Current gate.** Phase 03 local implementation is authorised. Phase 04 is authorised. The owner deferred the staging OTP run. The foundation, Prisma and Supabase SDK dependency groups passed their local build and integration checks. The 3D and realtime dependency groups have passed their local builds. Recheck the announced December Next.js security release before hosting. Rendering performance, room capacity and recovery times remain pilot targets.
 
 ## Updating this tracker
 
@@ -57,3 +57,7 @@ The production Compose stack passed on Linux arm64 with PostgreSQL 17.12. The mi
 ## Phase 03 verification
 
 On 9 December 2026 the production build, lint and three headless world tests passed. Chromium 158 on an M1 Pro MacBook Pro completed the campus gate, tea stall and transit stop route with a keyboard and with emulated touch. The browser suite checked incomplete-profile denial, leaving and re-entering, WebGL context loss, disabled WebGL and returning to the member account. The shared controller tests checked wall contact, normalized speed and camera clearance. A single cold sample for each input mode under 10 Mbps and 80 ms emulated latency loaded about 1.39 MB of resource bodies. Physical iPhone 12, Pixel 6a and reference desktop measurements, resident recognition and the later full-room performance gate remain open.
+
+## Phase 04 first multiplayer milestone
+
+Two independent Chromium sessions using keyboard and emulated touch entered the same room, saw the other walker on the promenade and at the tea stall, and completed the transit-stop route. The Socket.IO integration test covered acknowledged inputs, disconnection, replacement, rejoin and a full 24-member room rejecting the next join. The 30-minute loaded-room soak with latency and packet loss, silent transport-loss timing and reference-device measurements remain open. Hosted staging and resident review retain their previous gates.

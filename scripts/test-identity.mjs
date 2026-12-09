@@ -7,6 +7,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
+import { checkRoom } from "./tests/check-room.mjs";
 import { checkMemberApi } from "./tests/check-member-api.mjs";
 import { checkWalkBrowser } from "./tests/check-walk-browser.mjs";
 import { checkMemberBrowser } from "./tests/check-member-browser.mjs";
@@ -96,10 +97,11 @@ try {
     ...settings, API_HOST: "127.0.0.1", API_PORT: String(apiPort), DATABASE_URL: runtimeUrl,
   }, `${apiOrigin}/health/ready`));
   const walk = process.argv.includes("--walk");
-  if (!walk) await checkMemberApi(apiOrigin, auth, adminSql);
+  if (process.argv.includes("--room")) await checkRoom(apiOrigin, auth, adminSql);
+  else if (!walk) await checkMemberApi(apiOrigin, auth, adminSql);
   if (!process.argv.includes("--api-only")) {
     cleanup.push(await startApp("apps/web", ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(webPort)], {
-      ...settings, API_ORIGIN: apiOrigin,
+      ...settings, PUBLIC_REALTIME_ORIGIN: apiOrigin, API_ORIGIN: apiOrigin,
     }, webOrigin));
     if (walk) await checkWalkBrowser(webOrigin, auth);
     else await checkMemberBrowser(webOrigin, auth);

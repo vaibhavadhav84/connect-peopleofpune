@@ -42,6 +42,7 @@
         "PGDATABASE",
         "SUPABASE_URL",
         "SUPABASE_PUBLISHABLE_KEY",
+        "PUBLIC_REALTIME_ORIGIN",
         "API_ORIGIN"
       ]
     }

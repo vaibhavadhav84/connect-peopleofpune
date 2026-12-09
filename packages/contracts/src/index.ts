@@ -8,3 +8,4 @@ export type Liveness = z.infer<typeof liveness>;
 export type Readiness = z.infer<typeof ready> | z.infer<typeof unavailable>;
 
 export * from "./profiles.js";
+export * from "./world.js";
