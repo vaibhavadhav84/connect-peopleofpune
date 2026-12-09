@@ -40,6 +40,10 @@ docker compose down
 
 To test the container stack against an empty database, run `sh scripts/smoke-compose.sh`. It provisions an isolated volume, upgrades the empty Phase 01 database, replays migrations, checks runtime grants, and verifies the protected API and avatar delivery.
 
+## Walk through Hinjewadi
+
+Open `/hinjewadi` for the illustrated landmark guide. Members with completed profiles can enter the 3D walk using WASD, arrows or the touch pad. Drag to look around. The guide and account link stay available after graphics failure. Run `pnpm test:world` for the model and collision checks and `pnpm test:walk` after building for the browser journey using the local identity-test prerequisites below.
+
 ## Enable member accounts
 
 Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in the Compose environment. Use a dedicated project with email authentication enabled, asymmetric ES256 or RS256 signing keys, email confirmation enabled, and an email OTP template containing `{{ .Token }}`. Configure delivery and the approved site URL in Supabase. The browser uses tab-scoped storage. The API verifies the JWT and checks confirmed email against the provider. Keep the `pune` schema outside Supabase's exposed schemas.

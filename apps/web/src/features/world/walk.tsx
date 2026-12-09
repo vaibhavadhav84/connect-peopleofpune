@@ -6,7 +6,7 @@ import { createWalk, loadPhysics } from "@people-of-pune/world-data/physics";
 import { hinjewadi, landmarkAt } from "@people-of-pune/world-data/scene";
 import type { Profile } from "@people-of-pune/contracts";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { Group, Mesh, Vector3 } from "three";
+import { type Group, Mesh, Vector3 } from "three";
 import { walkControls, type WalkControls } from "./control";
 
 type WalkProps = { avatar: Profile["avatarId"]; leave: () => void; failed: () => void };
@@ -100,7 +100,8 @@ export default function Walk({ avatar, leave, failed }: WalkProps) {
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
   const stick = useRef<number | null>(null);
   return <section className="walk">
-    <div className="walk-stage" ref={stage} tabIndex={0} role="region" aria-label="Hinjewadi walking controls" aria-describedby="walk-help"
+    {/* biome-ignore lint/a11y/noNoninteractiveTabindex: The simulation receives keyboard movement and camera input here. */}
+    <div className="walk-stage" ref={stage} tabIndex={0} role="application" aria-label="Hinjewadi walking controls" aria-describedby="walk-help"
       onBlur={() => controls.clear()}
       onKeyDown={(e) => { if (movementKeys.has(e.code)) { e.preventDefault(); controls.keys.add(e.code); } }}
       onKeyUp={(e) => { controls.keys.delete(e.code); }}
@@ -123,7 +124,7 @@ export default function Walk({ avatar, leave, failed }: WalkProps) {
     </div>
     <p className="walk-location" role="status">{place || (physics ? "Loading street…" : "Loading movement controls…")}</p>
     <button className="walk-exit" onClick={leave} type="button">Leave walk</button>
-    <div className="walk-stick" role="group" aria-label="Touch movement pad"
+    <fieldset className="walk-stick" aria-label="Touch movement pad"
       onPointerDown={(e) => {
         if (stick.current !== null) return;
         stage.current?.focus(); stick.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId);
@@ -133,7 +134,7 @@ export default function Walk({ avatar, leave, failed }: WalkProps) {
       onLostPointerCapture={() => { stick.current = null; controls.stickX = controls.stickZ = 0; }}
       onPointerCancel={() => { stick.current = null; controls.clear(); }}>
       <span aria-hidden="true">↑<br/>← · →<br/>↓</span>
-    </div>
+    </fieldset>
     <p className="walk-help" id="walk-help">Walk with WASD, arrow keys or the touch pad. Drag to look, or use Q/E to turn and R/F to tilt.</p>
   </section>;
 }

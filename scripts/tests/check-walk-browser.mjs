@@ -63,7 +63,7 @@ async function walkRoute(context, origin, auth, touch) {
     }
     requestAnimationFrame(sample);
   });
-  const stage = page.getByRole("region",{name:"Hinjewadi walking controls"});
+  const stage = page.getByRole("application",{name:"Hinjewadi walking controls"});
   await stage.scrollIntoViewIfNeeded();
   if (touch) {
     const pad = page.getByRole("group",{name:"Touch movement pad"});

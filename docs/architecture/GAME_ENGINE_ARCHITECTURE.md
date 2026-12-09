@@ -37,3 +37,7 @@ Author original geometry and fictional signage. Export glTF 2.0 assets as GLB wi
 Each manifest entry links a digest to the source file, creator, source URL where applicable, licence text/version, modifications and required attribution. Include distribution and derivative rights for meshes, fonts, textures and animations. Bundle required credits in an accessible credits view. Missing proof holds that asset out of the build.
 
 The acceptance run covers the three-landmark route on both input modes, stopping at walls, camera clipping, resume from background, and a fallback journey with WebGL disabled. Measure the cold-entry and frame budgets on the [reference devices](../requirements/NON_FUNCTIONAL_REQUIREMENTS.md). [glTF format](https://www.khronos.org/gltf/)
+
+## Phase 03 implementation
+
+The local walk reads the same GLB digest and box collider manifest that the headless route tests use. The shared world-data package owns the 50 ms Rapier step, normalized movement and camera sphere cast. React Three Fiber renders interpolated poses. Drei loads the self-contained model after the member selects Enter and the API confirms onboarding. The HTML landmark guide uses the Blender overview independently of WebGL. Live peers and directory search remain assigned to Phases 04 and 05.
