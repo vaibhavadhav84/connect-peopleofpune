@@ -5,22 +5,42 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { createWalk, loadPhysics } from "@people-of-pune/world-data/physics";
 import { hinjewadi, landmarkAt } from "@people-of-pune/world-data/scene";
 import type { Profile } from "@people-of-pune/contracts";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState,type RefObject } from "react";
 import { type Group, Mesh, Vector3 } from "three";
+import { drawWalkMap } from "./walk-map";
+import { StreetSigns } from "./street-signs";
+import { Cityscape } from "./cityscape";
 import { walkControls, type WalkControls } from "./control";
 
 import type { Connection } from "./live";
 
-type WalkProps = { live: Connection; avatar: Profile["avatarId"]; leave: () => void; failed: () => void };
+type WalkProps = { live?: Connection; avatar: Profile["avatarId"]; leave: () => void; failed: () => void };
 const colors = { banyan: "#476b4f", monsoon: "#507798", marigold: "#cf863b" };
 const movementKeys = new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyQ","KeyE","KeyR","KeyF"]);
 function Avatar({ preset }: { preset: Profile["avatarId"] }) {
-  return <>
+  const rig=useRef<Group>(null);
+  const stride=useRef({x:0,z:0,phase:0});
+  useFrame(()=>{
+    const group=rig.current,position=group?.parent?.position;
+    if(!group || !position)return;
+    const gait=stride.current;
+    const distance=Math.hypot(position.x-gait.x,position.z-gait.z);
+    gait.x=position.x;gait.z=position.z;
+    gait.phase+=Math.min(distance,.2)*7;
+    const swing=distance>.001?Math.sin(gait.phase)*.46:0;
+    for(const joint of group.children)if(joint.userData.swing)joint.rotation.x=swing*joint.userData.swing;
+  });
+  return <group ref={rig}>
+    <mesh position={[0,-.835,0]} rotation={[-Math.PI/2,0,0]} scale={[.4,.31,1]}><circleGeometry args={[1,16]}/><meshBasicMaterial color="#42382c" transparent opacity={.24} depthWrite={false}/></mesh>
     <mesh position={[0,.12,0]}><capsuleGeometry args={[.27,.39,2,8]} /><meshStandardMaterial color={colors[preset]} /></mesh>
     <mesh position={[0,.65,0]}><sphereGeometry args={[.235,10,8]} /><meshStandardMaterial color="#b87a55" /></mesh>
     <mesh position={[0,.75,.025]} scale={[1,.63,1]}><sphereGeometry args={[.245,10,8]} /><meshStandardMaterial color="#352e2a" /></mesh>
-    {[-.14,.14].map((x) => <mesh key={x} position={[x,-.49,0]}><capsuleGeometry args={[.115,.42,2,8]} /><meshStandardMaterial color="#34464a" /></mesh>)}
-  </>;
+    {[-.32,.32].map((x)=><group key={x} userData={{swing:Math.sign(x)}} position={[x,.07,0]} rotation={[0,0,x*.4]}>
+      <mesh position={[0,.08,0]}><capsuleGeometry args={[.095,.14,2,8]}/><meshStandardMaterial color={colors[preset]}/></mesh>
+      <mesh position={[0,-.1,0]}><capsuleGeometry args={[.075,.18,2,8]}/><meshStandardMaterial color="#b87a55"/></mesh>
+    </group>)}
+    {[-.14,.14].map((x) => <group key={x} position={[x,-.23,0]} userData={{swing:-Math.sign(x)}}><mesh position={[0,-.26,0]}><capsuleGeometry args={[.115,.42,2,8]} /><meshStandardMaterial color="#34464a" /></mesh><mesh position={[0,-.54,-.045]}><boxGeometry args={[.19,.12,.29]}/><meshStandardMaterial color="#413b32"/></mesh></group>)}
+  </group>;
 }
 
 type SnapshotPlayers = Connection["frame"]["players"];
@@ -38,7 +58,7 @@ function Peer({id,avatar,live}:{id:string;avatar:Profile["avatarId"];live:Connec
   return <group ref={ref}><Avatar preset={avatar}/></group>;
 }
 
-function Street({ controls, avatar, notify, live, nearby }: { live:Connection; nearby:(place:string)=>void; controls: WalkControls; avatar: WalkProps["avatar"]; notify: (s: string) => void }) {
+function Street({ controls, avatar, notify, live, nearby, map }: { map:RefObject<HTMLCanvasElement|null>; live?:Connection; nearby:(place:string)=>void; controls: WalkControls; avatar: WalkProps["avatar"]; notify: (s: string) => void }) {
   const { scene } = useGLTF(hinjewadi.model, false, false);
   const simulation = useRef<ReturnType<typeof createWalk> | null>(null);
   const [peers,setPeers]=useState<SnapshotPlayers>([]);
@@ -47,7 +67,7 @@ function Street({ controls, avatar, notify, live, nearby }: { live:Connection; n
   const roster=useRef("");
   const player = useRef<Group>(null);
   const [frame] = useState(() => ({ current: new Vector3(), anchor: new Vector3(),
-    boom: new Vector3(), accumulator: 0, reported: "" }));
+    boom: new Vector3(), nextMap:0, accumulator: 0, reported: "" }));
   useEffect(() => {
     const walk = createWalk();
     simulation.current = walk;
@@ -74,8 +94,8 @@ function Street({ controls, avatar, notify, live, nearby }: { live:Connection; n
     const figure = player.current;
     if (wish.x || wish.z) figure.rotation.y = Math.atan2(-wish.x, -wish.z);
     const history=prediction.current;
-    const authoritative=live.frame;
-    if(authoritative.tick!==history.tick){
+    const authoritative=live?.frame;
+    if(live && authoritative && authoritative.tick!==history.tick){
       history.tick=authoritative.tick;
       const self=authoritative.players.find(p=>p.id===live.self);
       if(self){
@@ -87,14 +107,15 @@ function Street({ controls, avatar, notify, live, nearby }: { live:Connection; n
     }
     if(frame.accumulator>=hinjewadi.tick){
       frame.accumulator%=hinjewadi.tick;
-      const seq=live.send(wish.x,wish.z,figure.rotation.y);
+      const seq=live?.send(wish.x,wish.z,figure.rotation.y);
+      if(!live)frame.current.copy(walk.step(wish.x,wish.z));
       if(seq!==undefined && history.inputs.length<20){
         history.inputs.push({seq,x:wish.x,z:wish.z});
         frame.current.copy(walk.step(wish.x,wish.z));
       }
     }
     figure.position.lerp(frame.current,frame.reported && figure.position.distanceToSquared(frame.current)<4 ? Math.min(1,dt*18) : 1);
-    const others=live.frame.players.filter(p=>p.id!==live.self);
+    const others=live?.frame.players.filter(p=>p.id!==live.self) ?? [];
     const description=others.map(p=>landmarkAt(p.position[0],p.position[2]) ?? "Promenade").join(", ");
     if(previousNearby.current!==description){previousNearby.current=description;nearby(description);}
     const key=others.map(p=>p.id+p.avatarId).join(",");
@@ -104,13 +125,15 @@ function Street({ controls, avatar, notify, live, nearby }: { live:Connection; n
     frame.boom.set(Math.sin(controls.yaw) * reach, 3.9 * Math.sin(controls.pitch), Math.cos(controls.yaw) * reach);
     camera.position.copy(frame.anchor).addScaledVector(frame.boom, walk.cameraFraction(frame.anchor, frame.boom));
     camera.lookAt(frame.anchor);
+    if(map.current && performance.now()>=frame.nextMap){drawWalkMap(map.current,figure.position.x,figure.position.z,figure.rotation.y);frame.nextMap=performance.now()+100;}
     const place = landmarkAt(figure.position.x, figure.position.z) ?? "Promenade";
     if (place !== frame.reported) { frame.reported = place; notify(place); }
   });
   return <>
-    <color attach="background" args={["#d8e5dd"]}/><fog attach="fog" args={["#d8e5dd",20,48]}/>
+    <color attach="background" args={["#d8e5dd"]}/><fog attach="fog" args={["#d8e5dd",24,82]}/>
     <hemisphereLight args={["#fff7e4","#b6a886",2.2]} /><directionalLight position={[-6,12,8]} intensity={2.1}/>
-    {peers.map(p=><Peer key={p.id} id={p.id} avatar={p.avatarId} live={live}/>)}
+    <Cityscape/><StreetSigns/>
+    {live && peers.map(p=><Peer key={p.id} id={p.id} avatar={p.avatarId} live={live}/>)}
     <primitive object={scene} /><group ref={player}><Avatar preset={avatar}/></group>
   </>;
 }
@@ -121,6 +144,7 @@ export default function Walk({ avatar, leave, failed, live }: WalkProps) {
   const [visible, setVisible] = useState(true);
   const [nearby,setNearby]=useState("");
   const [place, setPlace] = useState("");
+  const map=useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let active = true;
@@ -161,9 +185,11 @@ export default function Walk({ avatar, leave, failed, live }: WalkProps) {
       onLostPointerCapture={() => { drag.current=null; }} onPointerCancel={() => { drag.current=null; controls.clear(); }}>
       {physics && <Canvas frameloop={visible ? "always" : "never"} camera={{ fov: 55, near: .04, far: 80 }}
         dpr={matchMedia("(pointer: coarse)").matches ? 1 : [1,1.5]} gl={{ antialias:true, powerPreference:"low-power" }}>
-        <Suspense fallback={null}><Street nearby={setNearby} live={live} controls={controls} avatar={avatar} notify={setPlace}/></Suspense>
+        <Suspense fallback={null}><Street map={map} nearby={setNearby} live={live} controls={controls} avatar={avatar} notify={setPlace}/></Suspense>
       </Canvas>}
     </div>
+    <aside className="walk-map" aria-label="Hinjewadi route map"><canvas ref={map} width={120} height={148} aria-label="Your position between the campus gate, tea stall and transit stop"/><span>Hinjewadi · N ↑</span></aside>
+    {!live && <a className="walk-online" href="/hinjewadi#walk-entry">Solo walk · Join members ↗</a>}
     <p className="walk-location" role="status">{place || (physics ? "Loading street…" : "Loading movement controls…")}</p>
     <button className="walk-exit" onClick={leave} type="button">Leave walk</button>
     <fieldset className="walk-stick" aria-label="Touch movement pad"

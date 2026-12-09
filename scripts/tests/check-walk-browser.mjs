@@ -100,7 +100,7 @@ async function walkRoute(context, origin, auth, touch, atSpawn) {
   await expect(enter).toBeFocused();
   await enter.click();
   await expect(location).toHaveText("Promenade",{timeout:30000});
-  await page.locator("canvas").evaluate((canvas) => canvas.getContext("webgl2").getExtension("WEBGL_lose_context").loseContext());
+  await page.locator(".walk-stage canvas").evaluate((canvas) => canvas.getContext("webgl2").getExtension("WEBGL_lose_context").loseContext());
   await expect(page.getByText(/The 3D view is unavailable/)).toBeVisible();
   await expect(page.getByRole("heading",{name:"Landmark guide"})).toBeVisible();
 

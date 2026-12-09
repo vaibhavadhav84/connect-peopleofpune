@@ -60,3 +60,44 @@ button:disabled { opacity: .6; cursor: default; }
   .world-guide ol { grid-template-columns: 1fr; gap: 1rem; }
   .world-hero p { margin-top: .6rem; }
 }
+
+.city-cover, .city-loading { position: relative; isolation: isolate; height: 100svh; min-height: 30rem; overflow: hidden; background: #cfccb3; color: #fff5df; }
+.city-art { position: absolute; inset: 0; background: #cfc9ae url('/world/hinjewadi-rooftops.jpg') center/cover no-repeat; touch-action: pan-y; cursor: grab; }
+.city-cover::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; background: linear-gradient(0deg,#171f30ed 0%,#1e26316e 26%,transparent 65%),linear-gradient(90deg,#242d342e,transparent 70%); }
+.city-nav, .city-camera, .city-title { position: absolute; z-index: 2; }
+.city-nav { top: clamp(1rem,4vh,3rem); left: 4.5vw; right: 4.5vw; display: flex; justify-content: space-between; align-items: center; }
+.city-nav a,.city-camera,.city-guide-link { background: #23262c; color: #fff2da; }
+.city-nav a { padding: .65rem .85rem; font-size: .8rem; font-weight: 750; }
+.city-brand { text-transform: uppercase; letter-spacing: .09em; border-left: .35rem solid #ffb83f; }
+.city-title { left: 4.5vw; bottom: clamp(2rem,8vh,6rem); width: min(38rem,90vw); }
+.city-title > p:first-child, .city-enter, .city-title h1 { text-transform: uppercase; font-family: Impact,"Arial Black",system-ui,sans-serif; font-weight: 950; font-style: italic; }
+.city-title > p:first-child { color: #ffc14c; font-size: clamp(1.3rem,3vw,2.6rem); letter-spacing: .065em; text-shadow: 2px 3px #27252b; }
+.city-title h1 { margin: 0; line-height: .92; font-size: clamp(5.5rem,13vw,12rem); letter-spacing: -.055em; color: #fff5df; text-shadow: .035em .055em 0 #242533; }
+.city-intro { margin: 1rem 0 1.5rem; max-width: 30rem; font-weight: 650; line-height: 1.45; text-shadow: 0 1px 3px #202531; }
+.city-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
+.city-enter { display: inline-flex; align-items: center; gap: 1.4rem; background: #ffbd42; color: #24222a; border: 2px solid #ffe1a1; box-shadow: 0 5px #966627; padding: .75rem 1.35rem; font-size: 1.2rem; transform: skew(-5deg); }
+.city-guide-link { padding: .75rem .9rem; font-size: .9rem; font-weight: 700; }
+.city-camera { display: flex; right: 4.5vw; bottom: 8vh; align-items: center; font-size: .8rem; gap: .3rem; }
+.city-camera button { min-width: 44px; min-height: 44px; font-size: 1.3rem; }
+.city-camera button:hover,.city-nav a:hover,.city-guide-link:hover { background: #494535; }
+.city-cover :focus-visible,.walk :focus-visible { outline-color: #ffcd62; }
+.walk { position: fixed; inset: 0; border-radius: 0; z-index: 5; margin: 0; background: #242d33; }
+.walk-stage { height: 100%; border-radius: 0; }
+.walk .walk-location,.walk .walk-exit { top: max(1.2rem,env(safe-area-inset-top)); border-radius: .15rem; background: #242936; border-bottom: 3px solid #f5ba44; font-weight: 700; }
+.walk .walk-help { position: absolute; bottom: .75rem; left: 50%; transform: translateX(-50%); background: #202630e8; width: max-content; max-width: 90%; }
+.walk output.walk-help { bottom: auto; top: 4rem; }
+body:has(.walk) { overflow: hidden; }
+.neighbourhood .primary, .account-page .primary { background: #ffbb43; color: #26262c; border-radius: .15rem; box-shadow: 0 3px #a67532; }
+.neighbourhood h1,.panel h1 { font-family: Impact,"Arial Black",system-ui,sans-serif; font-weight: 900; font-style: italic; text-transform: uppercase; }
+@media(max-width:640px){.city-camera { top: 4.6rem; bottom: auto; }.city-title { bottom: max(2rem,env(safe-area-inset-bottom)); }.walk-stick { bottom: 6.3rem; }}
+.walk-map { position: absolute; bottom: 4.5rem; left: 1.2rem; width: 6.5rem; border: 2px solid #efe1c2; background: #262b32; color: #fff3da; box-shadow: 3px 4px #20232b80; }
+.walk-map canvas { width: 100%; height: auto; }
+.walk-map span { display: block; text-align: center; font: 700 .62rem system-ui,sans-serif; letter-spacing: .04em; text-transform: uppercase; padding: .25rem; }
+.walk-online { position: absolute; top: 1.2rem; left: 50%; transform: translateX(-50%); padding: .65rem .8rem; font-size: .85rem; background: #ffbf46; color: #24232b; font-weight: 750; }
+@media(max-width:640px),(any-pointer:coarse) { .walk-map { left: auto; right: .8rem; bottom: 6.2rem; width: 4.8rem; } .walk-online { top: 4.5rem; left: .8rem; transform: none; } }
+.account-page { position: relative; isolation: isolate; padding-block: 1.25rem; margin-block: 0; }
+body:has(.account-page) { background: linear-gradient(#242b38a8,#262c3bed), url('/world/hinjewadi-rooftops.jpg') center / cover fixed; min-height: 100svh; }
+.account-page > .wordmark,.neighbourhood header .wordmark { display: inline-block; padding: .6rem 1rem; background: #232832; color: #fff4dc; border-left: 5px solid #ffbd42; text-transform: uppercase; font: 800 1rem system-ui,sans-serif; }
+.neighbourhood .world-hero { background: #dad8be; padding: clamp(1rem,4vw,3rem); border-bottom: .36rem solid #eaa63c; }
+.world-hero img { mix-blend-mode: multiply; }
+#walk-entry { scroll-margin: 1rem; }

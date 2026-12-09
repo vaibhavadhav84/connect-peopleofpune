@@ -53,12 +53,12 @@ try {
   const origin = `http://127.0.0.1:${port}`;
   const home = await waitForStatus(origin, 200, web.child);
   const html = await home.text();
-  assert.match(html, /<h1[^>]*>People of Pune<\/h1>/);
+  assert.match(html, /<h1 aria-label="People of Pune">Pune<\/h1>/);
   const stylesheet = html.match(/href="([^"]+\.css[^"]*)"/)?.[1];
   assert.ok(stylesheet, "Expected a compiled stylesheet");
   const css = await fetch(new URL(stylesheet.replaceAll("&amp;", "&"), origin));
   assert.equal(css.status, 200);
-  assert.match(await css.text(), /min-height:100svh/);
+  assert.match(await css.text(), /height:100svh/);
 
   api.child.kill("SIGTERM");
   const draining = await waitForStatus(`${base}/ready`, 503, api.child);
