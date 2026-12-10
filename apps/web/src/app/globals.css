@@ -101,3 +101,8 @@ body:has(.account-page) { background: linear-gradient(#242b38a8,#262c3bed), url(
 .neighbourhood .world-hero { background: #dad8be; padding: clamp(1rem,4vw,3rem); border-bottom: .36rem solid #eaa63c; }
 .world-hero img { mix-blend-mode: multiply; }
 #walk-entry { scroll-margin: 1rem; }
+.map-credit { position:absolute; z-index:3; bottom:0; right:0; padding:.12rem .4rem; background:#f6f2e9e8; color:#273332; font: 600 .65rem system-ui,sans-serif; }
+.account-map-credit { display: inline-block; padding: .15rem .45rem; background: #242b38; color: #fff; font-size: .7rem; }
+
+.map-places ul { display:flex; flex-wrap:wrap; gap:.65rem 1.4rem; margin-top:.8rem; }
+.map-places a { text-decoration:underline; text-underline-offset:.2em; }

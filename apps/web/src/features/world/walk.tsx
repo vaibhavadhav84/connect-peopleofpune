@@ -55,7 +55,7 @@ function Peer({id,avatar,live}:{id:string;avatar:Profile["avatarId"];live:Connec
     ref.current.position.lerp(target,first.current ? 1 : Math.min(1,dt*12));
     ref.current.rotation.y=p.yaw;first.current=false;
   });
-  return <group ref={ref}><Avatar preset={avatar}/></group>;
+  return <group ref={ref} name={`member-${id}`}><Avatar preset={avatar}/></group>;
 }
 
 function Street({ controls, avatar, notify, live, nearby, map }: { map:RefObject<HTMLCanvasElement|null>; live?:Connection; nearby:(place:string)=>void; controls: WalkControls; avatar: WalkProps["avatar"]; notify: (s: string) => void }) {
@@ -188,6 +188,7 @@ export default function Walk({ avatar, leave, failed, live }: WalkProps) {
         <Suspense fallback={null}><Street map={map} nearby={setNearby} live={live} controls={controls} avatar={avatar} notify={setPlace}/></Suspense>
       </Canvas>}
     </div>
+    <a className="map-credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
     <aside className="walk-map" aria-label="Hinjewadi route map"><canvas ref={map} width={120} height={148} aria-label="Your position between the campus gate, tea stall and transit stop"/><span>Hinjewadi · N ↑</span></aside>
     {!live && <a className="walk-online" href="/hinjewadi#walk-entry">Solo walk · Join members ↗</a>}
     <p className="walk-location" role="status">{place || (physics ? "Loading street…" : "Loading movement controls…")}</p>

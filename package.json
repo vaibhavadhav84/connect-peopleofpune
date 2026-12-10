@@ -16,7 +16,8 @@
     "test:identity": "node scripts/test-identity.mjs",
     "test:world": "pnpm --filter @people-of-pune/world-data build && pnpm --filter @people-of-pune/world-data test:world",
     "test:walk": "node scripts/test-identity.mjs --walk",
-    "test:room": "node scripts/test-identity.mjs --room --api-only"
+    "test:room": "node scripts/test-identity.mjs --room --api-only",
+    "test:soak": "node scripts/test-identity.mjs --soak"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

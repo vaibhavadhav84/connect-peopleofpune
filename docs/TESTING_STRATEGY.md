@@ -28,3 +28,9 @@ Use a real PostgreSQL instance for row locking, partial indexes, migrations and 
 3. **Pilot release.** Run mobile and desktop budgets, 24-member soak, keyboard/screen-reader checks and timed recovery. Product observes the first-time landmark task. Operations records version digests, dashboards and rollback evidence. An unmeasured target remains open.
 
 If a contract changes, keep a fixture for the last shipped v1 client. A v1 client must tolerate additive response fields, and a server must continue accepting previously valid v1 requests. Test all permission checks again when widening a read projection or modifying room delivery.
+
+## Running the live-room soak locally
+
+Build the workspaces with the pinned Node version. Use the same PostgreSQL and Chromium prerequisites as `pnpm test:walk`. Set `SOAK_SSH_CONFIG` and `SOAK_SSH_HOST` for a **disposable Linux test guest** accessible from the host. It needs Python 3, iproute2, kernel netem, SSH stream-local forwarding and passwordless sudo inside the guest to create a fresh network namespace. Set `SOAK_RESULT` to a local JSON output path and run `pnpm test:soak`.
+
+Only WebSocket traffic traverses the isolated TCP relay with 40 ms delay per direction and 1% kernel packet loss. Authentication and setup use loopback fixtures. The driver ramps up below the production handshake limit before timing 30 minutes with 23 synthetic walking clients and a rendered Chromium client. The browser records a peer's direction reversal after a scene render with an on-screen, moving avatar. Unobserved probes count as misses when computing p95. The harness measures PostgreSQL product-table writes, post-GC API memory, silent loss and rejoin. Console output includes heartbeat samples and Linux queue statistics. Graceful cleanup removes the temporary database and stops the processes.

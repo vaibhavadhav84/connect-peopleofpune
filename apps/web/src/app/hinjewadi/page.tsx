@@ -25,6 +25,15 @@ export default async function HinjewadiPage() {
       <h2>Landmark guide</h2><ol>{hinjewadi.landmarks.map((point, index) =>
         <li key={point.name}><h3>{point.name}</h3><p>{directions[index]}</p></li>)}</ol>
     </section>
-    <footer>Original Hinjewadi-inspired scenery and avatar models by People of Pune.</footer>
+    <section className="world-guide map-places" aria-label="Mapped surroundings">
+      <h2>Around the promenade</h2>
+      <p>Explore the real Phase 1 locations behind the surrounding skyline.</p>
+      <ul>
+        <li><a href="https://www.openstreetmap.org/way/359685465">Hotel near I²IT College Road ↗</a></li>
+        <li><a href="https://www.openstreetmap.org/way/359573772">International Institute of Information Technology ↗</a></li>
+        <li><a href="https://www.openstreetmap.org/way/359552093">City Centre ↗</a></li>
+      </ul>
+    </section>
+    <footer>The promenade and avatars are original. Surrounding streets and building outlines follow Hinjawadi Phase 1 map data captured on 10 December 2026. The 38 surrounding buildings use mapped footprints with illustrated heights and façades. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="/world/hinjewadi-map.json" download>Download map data (ODbL)</a></footer>
   </main>;
 }

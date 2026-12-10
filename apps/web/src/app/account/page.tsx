@@ -12,6 +12,7 @@ export default async function AccountPage() {
       {project ? <Account url={project.url} publishableKey={project.key} /> : (
         <section className="panel"><h1>Member sign-in</h1><p>Member sign-in is unavailable on this installation.</p></section>
       )}
+      <a className="account-map-credit" href="https://www.openstreetmap.org/copyright">Map data © OpenStreetMap contributors</a>
     </main>
   );
 }

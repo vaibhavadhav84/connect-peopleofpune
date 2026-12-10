@@ -7,6 +7,8 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
+import { startNetem } from "./soak/netem.mjs";
+import { checkSoak } from "./soak/run.mjs";
 import { checkRoom } from "./tests/check-room.mjs";
 import { checkMemberApi } from "./tests/check-member-api.mjs";
 import { checkWalkBrowser } from "./tests/check-walk-browser.mjs";
@@ -22,9 +24,9 @@ async function freePort() {
   return port;
 }
 
-async function startApp(cwd, args, env, healthUrl) {
+async function startApp(cwd, args, env, healthUrl, ipc = false) {
   const child = spawn(process.execPath, args, {
-    cwd, env: { ...process.env, ...env, NEXT_TELEMETRY_DISABLED: "1" }, stdio: "inherit",
+    cwd, env: { ...process.env, ...env, NEXT_TELEMETRY_DISABLED: "1" }, stdio: ipc ? ["ignore","inherit","inherit","ipc"] : "inherit",
   });
   const closed = once(child, "close");
   const stop = async () => {
@@ -36,7 +38,7 @@ async function startApp(cwd, args, env, healthUrl) {
       if (child.exitCode !== null || child.signalCode !== null) throw new Error(`${cwd} exited during startup`);
       const response = await fetch(healthUrl, { signal: AbortSignal.timeout(1000) }).catch(() => null);
       await response?.body?.cancel();
-      if (response?.ok) return stop;
+      if (response?.ok) return Object.assign(stop,{child});
       await setTimeout(100);
     }
     throw new Error(`Timed out waiting for ${healthUrl}`);
@@ -93,17 +95,26 @@ try {
   const settings = { SUPABASE_URL: auth.origin, SUPABASE_PUBLISHABLE_KEY: auth.publishableKey };
   const apiPort = await freePort();
   const apiOrigin = `http://127.0.0.1:${apiPort}`;
-  cleanup.push(await startApp("apps/api", ["dist/main.js"], {
+  const soak = process.argv.includes("--soak");
+  const apiStop = await startApp("apps/api", soak ? ["--expose-gc","--require","../../scripts/soak/memory.cjs","dist/main.js"] : ["dist/main.js"], {
     ...settings, API_HOST: "127.0.0.1", API_PORT: String(apiPort), DATABASE_URL: runtimeUrl,
-  }, `${apiOrigin}/health/ready`));
+  }, `${apiOrigin}/health/ready`,soak);
+  cleanup.push(apiStop);
+  let realtimeOrigin=apiOrigin;
+  if(soak){
+    const shapedPort=await freePort();
+    cleanup.push(await startNetem(apiPort,shapedPort));
+    realtimeOrigin=`http://127.0.0.1:${shapedPort}`;
+  }
   const walk = process.argv.includes("--walk");
   if (process.argv.includes("--room")) await checkRoom(apiOrigin, auth, adminSql);
-  else if (!walk) await checkMemberApi(apiOrigin, auth, adminSql);
+  else if (!walk && !soak) await checkMemberApi(apiOrigin, auth, adminSql);
   if (!process.argv.includes("--api-only")) {
     cleanup.push(await startApp("apps/web", ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(webPort)], {
-      ...settings, PUBLIC_REALTIME_ORIGIN: apiOrigin, API_ORIGIN: apiOrigin,
+      ...settings, PUBLIC_REALTIME_ORIGIN: realtimeOrigin, API_ORIGIN: apiOrigin,
     }, webOrigin));
-    if (walk) await checkWalkBrowser(webOrigin, auth);
+    if(soak) await checkSoak({apiOrigin,webOrigin,realtimeOrigin,auth,adminSql,api:apiStop.child});
+    else if (walk) await checkWalkBrowser(webOrigin, auth);
     else await checkMemberBrowser(webOrigin, auth);
   }
 } finally {

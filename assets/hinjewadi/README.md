@@ -4,4 +4,4 @@ People of Pune created the geometry, materials, fictional street furniture and c
 
 Run the editable [Blender authoring script](export.py) with Blender 5.2.5 Python to export the GLB, overview and matching [collision manifest](../../packages/world-data/src/hinjewadi.json). The manifest records the GLB SHA-256 and scene revision. Run `pnpm test:world` to check the shipped file and route.
 
-The surrounding skyline, street signs, rooftop tanks, rickshaws and route map are original procedural artwork in the web world's feature directory. The rooftop JPEG is a still captured from that scene for the public landing page. These assets share the first-party distribution and modification rights above.
+The surrounding buildings and streets use a local [OpenStreetMap snapshot and licence ledger](map/README.md). The rooftop JPEG is a rendering of that map and the original promenade. Map data © OpenStreetMap contributors. The street signs, preset avatars and promenade route map are first-party artwork.

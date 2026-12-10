@@ -42,7 +42,7 @@ To test the container stack against an empty database, run `sh scripts/smoke-com
 
 ## Walk through Hinjewadi
 
-Open `/` for a rooftop tour and a public solo walk. The mini-map follows the avatar through the three landmarks. Open `/hinjewadi` for the illustrated guide and member multiplayer. Members with completed profiles can enter the 3D walk using WASD, arrows or the touch pad. Drag to look around. The guide and account link stay available after graphics failure. Run `pnpm test:world` for the model and collision checks and `pnpm test:walk` after building for the browser journey using the local identity-test prerequisites below.
+Open `/` for a rooftop tour and a public solo walk. The surrounding buildings, streets and green spaces use a reviewed [Hinjawadi Phase 1 map snapshot](assets/hinjewadi/map/README.md). The mini-map follows the avatar through the three landmarks. Open `/hinjewadi` for the illustrated guide and member multiplayer. Members with completed profiles can enter the 3D walk using WASD, arrows or the touch pad. Drag to look around. The guide and account link stay available after graphics failure. Run `pnpm test:world` for the model and collision checks and `pnpm test:walk` after building for the browser journey using the local identity-test prerequisites below.
 
 ## Enable member accounts
 

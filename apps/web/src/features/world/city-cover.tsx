@@ -103,6 +103,7 @@ export function CityCover() {
           </Fallback>
         )}
       </div>
+      <a className="map-credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
       <nav className="city-nav" aria-label="City navigation">
         <a className="city-brand" href="/">
           People of Pune
