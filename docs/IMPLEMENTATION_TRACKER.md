@@ -8,7 +8,7 @@ Snapshot on 8 December 2026. The baseline on `feature/project-foundation` at `aa
 | 01 · Foundation | Verified locally | Native and Linux container checks below. The hosted Actions run awaits publication. |
 | 02 · Identity and profiles | Implemented, verified locally, hosted OTP pending | [Entry scope and dependencies](DEVELOPMENT_ROADMAP.md#phase-02-entry-review), FR-01–03. |
 | 03 · Hinjewadi and controls | Implemented locally | Original Blender export, shared Rapier controller and HTML guide. Physical-device performance and resident review pending. |
-| 04 · Live world | In progress | Local two-member walk, controller handover and capacity checks. Full-room soak pending. |
+| 04 · Live world | In progress | Local two-member walk, controller handover and capacity checks. Full-room soak completed with two missed targets. See results below. |
 | 05 · Discovery and communication | Planned | FR-07–09, race and recovery results. |
 | 06 · Member safety | Planned | FR-10–13, moderation and cross-surface blocking results. |
 | 07 · Pilot readiness | Planned | Quality gates, named operators, restore, deployment and product sign-off. |
@@ -60,4 +60,18 @@ On 9 December 2026 the production build, lint and three headless world tests pas
 
 ## Phase 04 first multiplayer milestone
 
-Two independent Chromium sessions using keyboard and emulated touch entered the same room, saw the other walker on the promenade and at the tea stall, and completed the transit-stop route. The Socket.IO integration test covered acknowledged inputs, disconnection, replacement, rejoin and a full 24-member room rejecting the next join. The 30-minute loaded-room soak with latency and packet loss, silent transport-loss timing and reference-device measurements remain open. Hosted staging and resident review retain their previous gates.
+Two independent Chromium sessions using keyboard and emulated touch entered the same room, saw the other walker on the promenade and at the tea stall, and completed the transit-stop route. The Socket.IO integration test covered acknowledged inputs, disconnection, replacement, rejoin and a full 24-member room rejecting the next join. The loaded-room and silent-loss results are recorded below. Reference-device measurements remain open. Hosted staging and resident review retain their previous gates.
+
+## Phase 04 mapped-scene soak · 10 December 2026
+
+From 15:26 to 15:56 IST, 23 protocol clients and one Chromium 158 rendering client walked in the mapped Hinjawadi scene. Linux netem applied 40 ms delay per direction and 1% packet loss. A five-ping check averaged 80.9 ms RTT. The harness completed the measurement window and returned a failed acceptance assertion. [Raw measurements](verification/phase-04-soak-2026-12-10.json)
+
+| Check | Observed | Assessment |
+| --- | --- | --- |
+| Occupancy and movement | Minimum sampled roster 24, all 24 moved | Passed |
+| Remote input to rendered movement | p95 264 ms, all 1,354 probes rendered | Missed 250 ms target by 14 ms |
+| Product-table writes during measured window | Aggregate PostgreSQL statistics increased by 4 rows | Zero-write gate unverified. The counter includes all product tables and does not identify the statements or distinguish delayed setup statistics. |
+| Silent disconnect and rejoin | Removed in 24.845 s, replacement had a new session and one avatar | Passed 30 s target |
+| Memory after drain and forced GC | Heap used fell from 35.11 to 34.51 MiB. Process RSS went from 192.64 to 192.98 MiB. | Some heap was released. One drain cannot establish absence of a leak. |
+
+Before sign-off, attribute writes by table and operation with an isolated post-onboarding baseline, profile the input-to-render timing, and repeat the same 30-minute run.
