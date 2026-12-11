@@ -1,3 +1,4 @@
+import { checkSocialBrowser } from "./check-social-browser.mjs";
 import assert from "node:assert/strict";
 import { chromium, expect } from "@playwright/test";
 
@@ -30,6 +31,14 @@ export async function checkMemberBrowser(origin, auth) {
     await page.getByLabel("List me in the people directory").check();
     await page.getByRole("button", { name: "Create profile", exact: true }).click();
     await expect(page.getByRole("button", { name: "Save changes", exact: true })).toBeVisible();
+    await page.getByRole("button", {name:"People directory"}).click();
+    await page.getByLabel("Search by name or headline").fill("reader");
+    await page.getByRole("button", {name:"Search people"}).click();
+    await page.getByText("Reader", {exact:true}).click();
+    await expect(page.getByRole("img",{name:"banyan avatar"})).toBeVisible();
+    await page.getByLabel("Search by name or headline").fill("Nobody matches");
+    await page.getByRole("button", {name:"Search people"}).click();
+    await expect(page.getByText("No matching members.")).toBeVisible();
     await page.reload();
     await expect(page.getByLabel("Display name")).toHaveValue("Monsoon Walker");
     await expect(page.getByRole("radio", { name: /monsoon/i })).toBeChecked();
@@ -58,6 +67,7 @@ export async function checkMemberBrowser(origin, auth) {
     await expect(page.getByLabel("Email address")).toBeVisible();
     await page.reload();
     await expect(page.getByLabel("Email address")).toBeVisible();
+    await checkSocialBrowser(browser,origin,auth);
     console.log("Passed browser OTP, refresh, avatar selection, persistent edit, sign-out and account switching.");
   } finally {
     await browser.close();

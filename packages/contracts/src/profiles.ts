@@ -1,3 +1,4 @@
+import { relationship } from "./social.js";
 import { z } from "zod";
 
 const text = (max: number) => z.string().refine(
@@ -33,3 +34,15 @@ export const apiError = z.object({ error: z.object({
 export type Profile = z.infer<typeof myProfile>;
 export type OnboardingInput = z.infer<typeof onboardingInput>;
 export type ProfilePatch = z.infer<typeof profilePatch>;
+
+export const publicCard = myProfile.pick({ id: true, displayName: true, headline: true, avatarId: true }).strict();
+export const directoryQuery = z.strictObject({
+  q: z.string().trim().pipe(text(60)).default(""),
+  limit: z.string().regex(/^(?:[1-9]|[1-4][0-9]|50)$/).default("20").transform(Number),
+  cursor: z.string().min(1).max(2048).optional(),
+});
+export const directoryPage = z.strictObject({ items: z.array(publicCard), nextCursor: z.string().nullable() });
+export const peerDetail = z.strictObject({
+  profile: publicCard,
+  relationship,
+});

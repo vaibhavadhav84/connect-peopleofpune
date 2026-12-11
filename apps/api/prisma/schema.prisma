@@ -17,6 +17,11 @@ model Member {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   profile   Profile?
+  lowPairs Pair[] @relation("lowMember")
+  highPairs Pair[] @relation("highMember")
+  messages Message[]
+  blocksMade MemberBlock[] @relation("blocksMade")
+  blocksReceived MemberBlock[] @relation("blocksReceived")
 
   @@map("member")
   @@schema("pune")
@@ -32,5 +37,61 @@ model Profile {
   revision    Int     @default(1)
 
   @@map("profile")
+  @@schema("pune")
+}
+
+model MemberBlock {
+  blockerId String @map("blocker_id") @db.Uuid
+  blockedId String @map("blocked_id") @db.Uuid
+  blocker Member @relation("blocksMade", fields: [blockerId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  blocked Member @relation("blocksReceived", fields: [blockedId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  @@id([blockerId, blockedId])
+  @@map("member_block")
+  @@schema("pune")
+}
+
+model Pair {
+  lo String @db.Uuid
+  hi String @db.Uuid
+  state String @default("none")
+  version Int @default(0)
+  requester String? @db.Uuid
+  thread String? @db.Uuid
+  lowMember Member @relation("lowMember",fields:[lo],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  highMember Member @relation("highMember",fields:[hi],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  activeThread Thread? @relation("activeThread",fields:[thread,lo,hi],references:[id,lo,hi],onDelete:NoAction,onUpdate:NoAction)
+  history Thread[] @relation("pairHistory")
+  @@id([lo,hi])
+  @@index([hi,lo],map:"pair_high")
+  @@map("pair")
+  @@schema("pune")
+}
+model Thread {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  lo String @db.Uuid
+  hi String @db.Uuid
+  closedAt DateTime? @map("closed_at") @db.Timestamptz(3)
+  openedAt DateTime @map("opened_at") @default(now()) @db.Timestamptz(3)
+  lastSeq BigInt @map("last_seq") @default(0)
+  pair Pair @relation("pairHistory",fields:[lo,hi],references:[lo,hi],onDelete:NoAction,onUpdate:NoAction)
+  activeFor Pair[] @relation("activeThread")
+  messages Message[]
+  @@unique([id,lo,hi])
+  @@map("thread")
+  @@schema("pune")
+}
+model Message {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  thread String @db.Uuid
+  sender String @db.Uuid
+  clientId String @map("client_id") @db.Uuid
+  seq BigInt
+  body String
+  createdAt DateTime @map("created_at") @default(now()) @db.Timestamptz(3)
+  conversation Thread @relation(fields:[thread],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  member Member @relation(fields:[sender],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  @@unique([thread,seq])
+  @@unique([thread,sender,clientId])
+  @@map("message")
   @@schema("pune")
 }

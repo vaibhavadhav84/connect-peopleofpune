@@ -1,3 +1,4 @@
+import { channel } from "node:diagnostics_channel";
 import { randomUUID } from "node:crypto";
 import { HttpException, Inject, Injectable, type BeforeApplicationShutdown } from "@nestjs/common";
 import { Server, type Socket } from "socket.io";
@@ -8,6 +9,10 @@ import { createWalk, loadPhysics } from "@people-of-pune/world-data/physics";
 import { hinjewadi } from "@people-of-pune/world-data/scene";
 import { VerifiedMember } from "../identity/identity.js";
 import { ProfilesService } from "../profiles/profiles.service.js";
+
+const received = channel("pune.room.received");
+const applied = channel("pune.room.applied");
+const snapshotSent = channel("pune.room.snapshot");
 
 type Player = {
   id: string;
@@ -22,7 +27,10 @@ type Player = {
   yaw: number;
   lastInput: number;
 };
-const handshake = z.strictObject({ protocolVersion: z.literal(1), accessToken: z.string().min(1).max(4000) });
+const handshake = z.strictObject({
+  protocolVersion: z.literal(1),
+  accessToken: z.string().min(1).max(4000),
+});
 const denial = (code: string) => ({ ok: false, error: { code } });
 function errorCode(error: unknown) {
   if (error instanceof HttpException) {
@@ -60,6 +68,11 @@ export class LiveRoom implements BeforeApplicationShutdown {
     this.io = new Server(http, {
       transports: ["websocket"],
       maxHttpBufferSize: 4096,
+      perMessageDeflate: {
+        threshold: 1024,
+        serverNoContextTakeover: true,
+        clientNoContextTakeover: true,
+      },
       pingInterval: 10000,
       pingTimeout: 15000,
     });
@@ -85,8 +98,15 @@ export class LiveRoom implements BeforeApplicationShutdown {
     namespace.on("connection", (socket) => this.connect(socket));
     this.timer = setInterval(() => this.advance(), 50);
   }
+  changed(members:string[], event:"social.changed"|"inbox.changed") {
+    this.io?.of("/v1").to(members.map(id=>"member:"+id)).emit(event,{});
+  }
   private connect(socket: Socket) {
-    const { id, expires } = socket.data.identity as { id: string; expires: number };
+    void socket.join("member:"+socket.data.identity.id);
+    const { id, expires } = socket.data.identity as {
+      id: string;
+      expires: number;
+    };
     const expiry = setTimeout(
       () => {
         socket.emit("session.ended", { reason: "expired" });
@@ -128,7 +148,10 @@ export class LiveRoom implements BeforeApplicationShutdown {
         if (!p && this.players.size >= 24) return ack(denial("ROOM_FULL"));
         if (p?.socket !== socket) {
           if (p) {
-            p.socket.emit("world.ended", { sessionId: p.sessionId, reason: "replaced" });
+            p.socket.emit("world.ended", {
+              sessionId: p.sessionId,
+              reason: "replaced",
+            });
             this.release(p);
           }
           p = {
@@ -173,6 +196,7 @@ export class LiveRoom implements BeforeApplicationShutdown {
       }
       bad = Math.max(0, bad - 1);
       const input = parsed.data;
+      if (received.hasSubscribers) received.publish({ id: p.id, yaw: input.yaw });
       p.x = input.moveX;
       p.z = input.moveZ;
       p.yaw = input.yaw;
@@ -201,15 +225,24 @@ export class LiveRoom implements BeforeApplicationShutdown {
     this.players.delete(p.id);
     p.walk.dispose();
   }
-  private frame(receiver: Player): Snapshot {
+  private poses(): Snapshot["players"] {
+    return Array.from(this.players.values(), (p) => {
+      const { x, y, z } = p.walk.position();
+      const mm = (value: number) => Math.round(value * 1000) / 1000;
+      return {
+        id: p.id,
+        avatarId: p.avatarId,
+        position: [mm(x), mm(y), mm(z)],
+        yaw: p.yaw,
+      };
+    });
+  }
+  private frame(receiver: Player, players = this.poses()): Snapshot {
     return {
       sessionId: receiver.sessionId,
       tick: this.tick,
       lastProcessedSeq: receiver.processed,
-      players: Array.from(this.players.values(), (p) => {
-        const { x, y, z } = p.walk.position();
-        return { id: p.id, avatarId: p.avatarId, position: [x, y, z], yaw: p.yaw };
-      }),
+      players,
     };
   }
   private advance() {
@@ -220,15 +253,24 @@ export class LiveRoom implements BeforeApplicationShutdown {
       const fresh = now - p.lastInput <= 250;
       p.walk.step(fresh ? p.x : 0, fresh ? p.z : 0);
       p.processed = p.seq;
+      if (applied.hasSubscribers) applied.publish({ id: p.id, yaw: p.yaw });
     }
-    if (this.tick % 2 === 0)
-      for (const p of this.players.values()) p.socket.volatile.emit("world.snapshot", this.frame(p));
+    const poses = this.poses();
+    for (const p of this.players.values()) {
+      const frame = this.frame(p, poses);
+      if (!p.socket.conn.transport.writable) continue;
+      p.socket.volatile.emit("world.snapshot", frame);
+      if (snapshotSent.hasSubscribers) snapshotSent.publish({ receiver: p.id, players: frame.players });
+    }
   }
   beforeApplicationShutdown() {
     this.draining = true;
     clearInterval(this.timer);
     for (const p of this.players.values()) {
-      p.socket.emit("world.ended", { sessionId: p.sessionId, reason: "draining" });
+      p.socket.emit("world.ended", {
+        sessionId: p.sessionId,
+        reason: "draining",
+      });
       this.release(p);
     }
     this.io?.of("/v1").disconnectSockets(true);

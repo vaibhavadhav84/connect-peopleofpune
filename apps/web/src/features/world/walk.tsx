@@ -14,7 +14,7 @@ import { walkControls, type WalkControls } from "./control";
 
 import type { Connection } from "./live";
 
-type WalkProps = { live?: Connection; avatar: Profile["avatarId"]; leave: () => void; failed: () => void };
+type WalkProps = { selectPeer?: (id: string) => void; live?: Connection; avatar: Profile["avatarId"]; leave: () => void; failed: () => void };
 const colors = { banyan: "#476b4f", monsoon: "#507798", marigold: "#cf863b" };
 const movementKeys = new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyQ","KeyE","KeyR","KeyF"]);
 function Avatar({ preset }: { preset: Profile["avatarId"] }) {
@@ -44,7 +44,7 @@ function Avatar({ preset }: { preset: Profile["avatarId"] }) {
 }
 
 type SnapshotPlayers = Connection["frame"]["players"];
-function Peer({id,avatar,live}:{id:string;avatar:Profile["avatarId"];live:Connection}){
+function Peer({id,avatar,live,selectPeer}:{selectPeer:WalkProps["selectPeer"];id:string;avatar:Profile["avatarId"];live:Connection}){
   const ref=useRef<Group>(null);
   const [target]=useState(()=>new Vector3());
   const first=useRef(true);
@@ -52,13 +52,14 @@ function Peer({id,avatar,live}:{id:string;avatar:Profile["avatarId"];live:Connec
     const p=live.frame.players.find((entry)=>entry.id===id);
     if(!ref.current || !p)return;
     target.fromArray(p.position);
-    ref.current.position.lerp(target,first.current ? 1 : Math.min(1,dt*12));
+    ref.current.position.lerp(target,first.current ? 1 : 1-Math.exp(-32*dt));
     ref.current.rotation.y=p.yaw;first.current=false;
   });
-  return <group ref={ref} name={`member-${id}`}><Avatar preset={avatar}/></group>;
+  // biome-ignore lint/a11y/noStaticElementInteractions: Three.js mesh picking has a keyboard-accessible walker selector outside the canvas.
+  return <group ref={ref} name={`member-${id}`} onClick={(event)=>{event.stopPropagation(); if(event.delta<=5)selectPeer?.(id);}}><Avatar preset={avatar}/></group>;
 }
 
-function Street({ controls, avatar, notify, live, nearby, map }: { map:RefObject<HTMLCanvasElement|null>; live?:Connection; nearby:(place:string)=>void; controls: WalkControls; avatar: WalkProps["avatar"]; notify: (s: string) => void }) {
+function Street({ selectPeer, rosterChanged, controls, avatar, notify, live, nearby, map }: { selectPeer:WalkProps["selectPeer"]; rosterChanged:(peers:SnapshotPlayers)=>void; map:RefObject<HTMLCanvasElement|null>; live?:Connection; nearby:(place:string)=>void; controls: WalkControls; avatar: WalkProps["avatar"]; notify: (s: string) => void }) {
   const { scene } = useGLTF(hinjewadi.model, false, false);
   const simulation = useRef<ReturnType<typeof createWalk> | null>(null);
   const [peers,setPeers]=useState<SnapshotPlayers>([]);
@@ -119,7 +120,7 @@ function Street({ controls, avatar, notify, live, nearby, map }: { map:RefObject
     const description=others.map(p=>landmarkAt(p.position[0],p.position[2]) ?? "Promenade").join(", ");
     if(previousNearby.current!==description){previousNearby.current=description;nearby(description);}
     const key=others.map(p=>p.id+p.avatarId).join(",");
-    if(roster.current!==key){roster.current=key;setPeers(others);}
+    if(roster.current!==key){roster.current=key;setPeers(others);rosterChanged(others);}
     frame.anchor.copy(figure.position).y += .48;
     const reach = 3.9 * Math.cos(controls.pitch);
     frame.boom.set(Math.sin(controls.yaw) * reach, 3.9 * Math.sin(controls.pitch), Math.cos(controls.yaw) * reach);
@@ -133,15 +134,16 @@ function Street({ controls, avatar, notify, live, nearby, map }: { map:RefObject
     <color attach="background" args={["#d8e5dd"]}/><fog attach="fog" args={["#d8e5dd",24,82]}/>
     <hemisphereLight args={["#fff7e4","#b6a886",2.2]} /><directionalLight position={[-6,12,8]} intensity={2.1}/>
     <Cityscape/><StreetSigns/>
-    {live && peers.map(p=><Peer key={p.id} id={p.id} avatar={p.avatarId} live={live}/>)}
+    {live && peers.map(p=><Peer selectPeer={selectPeer} key={p.id} id={p.id} avatar={p.avatarId} live={live}/>)}
     <primitive object={scene} /><group ref={player}><Avatar preset={avatar}/></group>
   </>;
 }
 
-export default function Walk({ avatar, leave, failed, live }: WalkProps) {
+export default function Walk({ selectPeer, avatar, leave, failed, live }: WalkProps) {
   const [controls] = useState(walkControls);
   const [physics, setPhysics] = useState(false);
   const [visible, setVisible] = useState(true);
+  const [walkers,setWalkers]=useState<SnapshotPlayers>([]);
   const [nearby,setNearby]=useState("");
   const [place, setPlace] = useState("");
   const map=useRef<HTMLCanvasElement>(null);
@@ -173,7 +175,7 @@ export default function Walk({ avatar, leave, failed, live }: WalkProps) {
       onKeyUp={(e) => { controls.keys.delete(e.code); }}
       onPointerDown={(e) => {
         if (drag.current || e.button !== 0) return;
-        e.currentTarget.focus(); e.currentTarget.setPointerCapture(e.pointerId);
+        e.currentTarget.focus(); (e.target as Element).setPointerCapture(e.pointerId);
         drag.current = { id:e.pointerId,x:e.clientX,y:e.clientY };
       }}
       onPointerMove={(e) => {
@@ -185,7 +187,7 @@ export default function Walk({ avatar, leave, failed, live }: WalkProps) {
       onLostPointerCapture={() => { drag.current=null; }} onPointerCancel={() => { drag.current=null; controls.clear(); }}>
       {physics && <Canvas frameloop={visible ? "always" : "never"} camera={{ fov: 55, near: .04, far: 80 }}
         dpr={matchMedia("(pointer: coarse)").matches ? 1 : [1,1.5]} gl={{ antialias:true, powerPreference:"low-power" }}>
-        <Suspense fallback={null}><Street map={map} nearby={setNearby} live={live} controls={controls} avatar={avatar} notify={setPlace}/></Suspense>
+        <Suspense fallback={null}><Street selectPeer={selectPeer} rosterChanged={setWalkers} map={map} nearby={setNearby} live={live} controls={controls} avatar={avatar} notify={setPlace}/></Suspense>
       </Canvas>}
     </div>
     <a className="map-credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
@@ -204,6 +206,12 @@ export default function Walk({ avatar, leave, failed, live }: WalkProps) {
       onPointerCancel={() => { stick.current = null; controls.clear(); }}>
       <span aria-hidden="true">↑<br/>← · →<br/>↓</span>
     </fieldset>
+    {walkers.length > 0 && <label className="walker-picker">Meet a walker
+      <select aria-label="Choose a walker" value="" onChange={e=>{if(e.target.value)selectPeer?.(e.target.value);}}>
+        <option value="">Select an avatar</option>
+        {walkers.map((p,i)=><option key={p.id} value={p.id}>{p.avatarId} walker {i+1}</option>)}
+      </select>
+    </label>}
     {nearby && <output className="walk-help" aria-label="Other walkers">Other walkers · {nearby}</output>}
     <p className="walk-help" id="walk-help">Walk with WASD, arrow keys or the touch pad. Drag to look, or use Q/E to turn and R/F to tilt.</p>
   </section>;

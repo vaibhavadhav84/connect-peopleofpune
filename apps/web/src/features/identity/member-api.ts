@@ -7,7 +7,7 @@ export class MemberError extends Error {
 
 export async function memberRequest<T>(
   client: SupabaseClient, subject: string, path: string, schema: { parse(input: unknown): T },
-  options: { method?: "PUT" | "PATCH"; input?: unknown; signal?: AbortSignal } = {},
+  options: { method?: "PUT" | "PATCH" | "POST"; input?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
   const request = (accessToken: string) => fetch("/api/v1/" + path, {
     method: options.method ?? "GET",

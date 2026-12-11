@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 
 const endpoints = new Map([
-  ["me", "GET"], ["avatars", "GET"], ["me/onboarding", "PUT"], ["me/profile", "PATCH"],
+  ["relationships","GET"], ["conversations","GET"], ["people", "GET"], ["me", "GET"], ["avatars", "GET"], ["me/onboarding", "PUT"], ["me/profile", "PATCH"],
 ]);
 const privateHeaders = { "Cache-Control": "no-store", "Content-Type": "application/json" };
 
@@ -13,7 +13,10 @@ function failure(status: number, code: string, message: string) {
 
 async function forward(request: NextRequest, ctx: RouteContext<"/api/v1/[...path]">) {
   const path = (await ctx.params).path.join("/");
-  if (endpoints.get(path) !== request.method) return failure(404, "NOT_AVAILABLE", "Unknown member operation.");
+  const method = /^people\/[a-f0-9-]{36}$/i.test(path) ? "GET" : endpoints.get(path);
+  const action = /^relationships\/[a-f0-9-]{36}\/actions$/i.test(path) && request.method === "POST";
+  const messages = /^conversations\/[a-f0-9-]{36}\/messages$/i.test(path) && ["GET","POST"].includes(request.method);
+  if (!action && !messages && method !== request.method) return failure(404, "NOT_AVAILABLE", "Unknown member operation.");
   if (request.headers.get("sec-fetch-site") === "cross-site") {
     return failure(403, "FORBIDDEN", "Use the member page to access this resource.");
   }
@@ -53,7 +56,9 @@ async function forward(request: NextRequest, ctx: RouteContext<"/api/v1/[...path
     if (!["https:", "http:"].includes(origin.protocol) || origin.username || origin.password) {
       throw new Error("Invalid API origin");
     }
-    const upstream = await fetch(new URL("/api/v1/" + path, origin.origin), {
+    const target = new URL("/api/v1/" + path, origin.origin);
+    if (request.method === "GET") target.search = request.nextUrl.search;
+    const upstream = await fetch(target, {
       method: request.method, headers: { authorization, "Content-Type": "application/json" },
       body, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
     });
@@ -66,4 +71,4 @@ async function forward(request: NextRequest, ctx: RouteContext<"/api/v1/[...path
   }
 }
 
-export { forward as GET, forward as PUT, forward as PATCH };
+export { forward as GET, forward as PUT, forward as PATCH, forward as POST };

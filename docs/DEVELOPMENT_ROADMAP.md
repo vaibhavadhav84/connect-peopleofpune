@@ -41,3 +41,7 @@ The authorised Phase 02 slice covers verified email OTP, subject-to-member mappi
 ## Phase 03 entry review
 
 Build the original Hinjewadi blockout and validate a three-landmark route, desktop and touch controls, shared collider data and the HTML fallback. Review the engine dependency pins, device availability and initial asset budget before implementation. The live room remains in Phase 04.
+
+## Phase 05 entry review
+
+Start local work with FR-07 member discovery. Define the directory response and cursor, implement the read query against onboarded profiles, and verify pagination, private-field exclusion and visibility with independent member sessions. Next implement the FR-08 connection transitions with concurrent opposite-direction requests and retry tests. Add FR-09 durable messaging once connection access is enforced. Verify send retries, history pagination, reconnect recovery and revocation before exposing messaging to members. Hosted OTP, physical-device testing and cross-surface safety remain pilot gates.

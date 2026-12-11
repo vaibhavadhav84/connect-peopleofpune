@@ -106,3 +106,8 @@ body:has(.account-page) { background: linear-gradient(#242b38a8,#262c3bed), url(
 
 .map-places ul { display:flex; flex-wrap:wrap; gap:.65rem 1.4rem; margin-top:.8rem; }
 .map-places a { text-decoration:underline; text-underline-offset:.2em; }
+
+.walker-picker { position:absolute; top:3.5rem; left:.75rem; background:#fffbef; color:#263c37; padding:.4rem .6rem; border-radius:.5rem; }
+.walker-picker select { display:block; max-width:10rem; }
+.walker-card { margin:auto; width:min(20rem,90vw); padding:1.5rem; border:1px solid #bbb29a; border-radius:1rem; background:#fffbef; color:#263c37; overflow-wrap:anywhere; }
+.walker-card::backdrop { background:rgb(20 35 32 / 45%); }

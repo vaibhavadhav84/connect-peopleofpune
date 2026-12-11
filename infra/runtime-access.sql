@@ -13,4 +13,8 @@ GRANT USAGE ON SCHEMA pune TO pune_runtime;
 GRANT SELECT, INSERT (id), UPDATE (updated_at) ON pune.member TO pune_runtime;
 GRANT SELECT, INSERT, UPDATE (display_name, headline, avatar_id, listed, revision)
     ON pune.profile TO pune_runtime;
+GRANT SELECT ON pune.member_block TO pune_runtime;
+GRANT SELECT, INSERT (lo,hi), UPDATE (state,version,requester,thread) ON pune.pair TO pune_runtime;
+GRANT SELECT, INSERT (lo,hi), UPDATE (last_seq,closed_at) ON pune.thread TO pune_runtime;
+GRANT SELECT, INSERT (thread,sender,client_id,seq,body) ON pune.message TO pune_runtime;
 COMMIT;

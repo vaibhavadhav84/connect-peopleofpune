@@ -8,8 +8,8 @@ Snapshot on 8 December 2026. The baseline on `feature/project-foundation` at `aa
 | 01 · Foundation | Verified locally | Native and Linux container checks below. The hosted Actions run awaits publication. |
 | 02 · Identity and profiles | Implemented, verified locally, hosted OTP pending | [Entry scope and dependencies](DEVELOPMENT_ROADMAP.md#phase-02-entry-review), FR-01–03. |
 | 03 · Hinjewadi and controls | Implemented locally | Original Blender export, shared Rapier controller and HTML guide. Physical-device performance and resident review pending. |
-| 04 · Live world | In progress | Local two-member walk, controller handover and capacity checks. Full-room soak completed with two missed targets. See results below. |
-| 05 · Discovery and communication | Planned | FR-07–09, race and recovery results. |
+| 04 · Live world | Locally verified | Both mapped-scene soak checks passed on repeat. See the measurements below. |
+| 05 · Discovery and communication | Verified locally | Directory and avatar cards, connection transitions, private history, retry and access tests passed. Phase 06 member safety is next. |
 | 06 · Member safety | Planned | FR-10–13, moderation and cross-surface blocking results. |
 | 07 · Pilot readiness | Planned | Quality gates, named operators, restore, deployment and product sign-off. |
 
@@ -75,3 +75,30 @@ From 15:26 to 15:56 IST, 23 protocol clients and one Chromium 158 rendering clie
 | Memory after drain and forced GC | Heap used fell from 35.11 to 34.51 MiB. Process RSS went from 192.64 to 192.98 MiB. | Some heap was released. One drain cannot establish absence of a leak. |
 
 Before sign-off, attribute writes by table and operation with an isolated post-onboarding baseline, profile the input-to-render timing, and repeat the same 30-minute run.
+
+
+## Phase 04 repeat verification · 10 December 2026
+
+The [two-minute baseline](verification/phase-04-soak-diagnostic-2026-12-10.json) reproduced 267 ms p95 across 90 probes. Tick-to-snapshot dispatch took 55 ms p95 and receipt-to-visible movement took 120 ms p95. The server now shares one millimetre-rounded pose list per simulation tick, offers WebSocket compression and emits at up to 20 Hz. The browser uses faster frame-rate-independent smoothing for remote avatars.
+
+In the [30-minute repeat](verification/phase-04-soak-verified-2026-12-10.json), all 24 participants moved and the minimum sampled roster was 24. Remote movement reached the screen in **188 ms p95** across 1397 probes (0 missed). Silent removal took 15.442 seconds and rejoin produced one avatar with a fresh session.
+
+A transactional audit recorded 24 member inserts and 24 profile inserts before measurement and **zero product-row writes** during movement. The original four aggregate increments cannot be attributed retrospectively. This closes both local soak checks. Hosted OTP delivery, physical-device budgets and resident recognition retain their separate verification gates.
+
+## Phase 05 directory verification · 10 December 2026
+
+Onboarded members can open People directory from their account, search a name or headline, page through listed peers and expand a public profile card. The runtime role can read the block relation for visibility checks. Block management and live-world safety propagation remain Phase 06 work.
+
+A disposable PostgreSQL run applied both migrations. Independent authenticated API sessions verified tied-name pagination, literal prefix search, actor/filter cursor binding, private-field exclusion, suspension, either direction of blocking and immediate unlisting on the next read. Mobile Chromium exercised the account entry point, search, result expansion and empty state through the web proxy. The production build, strict typecheck and contract suite passed. Lint exited successfully with warnings.
+
+## Phase 05 avatar selection · 10 December 2026
+
+Two independent Chromium sessions joined the same Hinjewadi walk with unlisted profiles. A desktop mouse click and an emulated mobile tap on the other rendered avatar each opened its public card. Both members dismissed it and completed the landmark route. Keyboard users can choose a walker outside the canvas. The API suite verified unlisted peer access, public field projection, suspended-account denial and symmetric block checks. Live avatar removal on block remains part of Phase 06.
+
+## Phase 05 connections and messaging · 10 December 2026
+
+Members can request a connection from directory or live-avatar cards and manage incoming and outgoing requests in **Connections and messages**. Mutual acceptance opens private messaging. Disconnecting closes access and accepting a later request opens an empty conversation.
+
+The production build, strict typecheck, contract tests, local identity/API suite and two-browser walk passed. Lint completed with warnings. Concurrent opposite requests produced one pending request and one stale-version response. Two simultaneous sends with one retry key returned one message. Concurrent distinct sends produced ordered sequence numbers. Unrelated members, blocked pairs and former participants could not read the thread. Two browser contexts verified request, acceptance, replies and closure through the production web proxy.
+
+Evidence is local. Hosted OTP and reference-device gates are still pending. Phase 06 owns member-facing block management, live visibility revocation, reporting and moderation before pilot release.

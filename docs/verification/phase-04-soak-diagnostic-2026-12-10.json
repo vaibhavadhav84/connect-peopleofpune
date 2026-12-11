@@ -1,0 +1,97 @@
+{
+  "sceneRevision": "46fd0aeb3d44fc7320389875783cc26deef83c79ad6444a7a2deaa972a9ce115",
+  "durationMs": 120000,
+  "impairment": "Linux netem on isolated TCP loopback: 40ms each way, 1% IP packet loss",
+  "memory": [
+    {
+      "label": "startup",
+      "at": "2026-12-10T11:57:13.834Z",
+      "rss": 188579840,
+      "heapTotal": 71335936,
+      "heapUsed": 34549152,
+      "external": 13795975,
+      "arrayBuffers": 343695
+    },
+    {
+      "label": "full-warm",
+      "at": "2026-12-10T11:58:29.183Z",
+      "rss": 142950400,
+      "heapTotal": 53133312,
+      "heapUsed": 36056680,
+      "external": 15109368,
+      "arrayBuffers": 472397
+    },
+    {
+      "label": "minute-0",
+      "at": "2026-12-10T11:58:29.696Z",
+      "rss": 143917056,
+      "heapTotal": 49725440,
+      "heapUsed": 36006024,
+      "external": 15054343,
+      "arrayBuffers": 472397
+    },
+    {
+      "label": "full-final",
+      "at": "2026-12-10T12:00:50.463Z",
+      "rss": 146964480,
+      "heapTotal": 81707008,
+      "heapUsed": 36522336,
+      "external": 15117348,
+      "arrayBuffers": 472397
+    },
+    {
+      "label": "drained-gc",
+      "at": "2026-12-10T12:00:55.540Z",
+      "rss": 147603456,
+      "heapTotal": 42909696,
+      "heapUsed": 35891640,
+      "external": 15107175,
+      "arrayBuffers": 471629
+    }
+  ],
+  "setupRows": {
+    "member.INSERT": 24,
+    "profile.INSERT": 24
+  },
+  "startedAt": "2026-12-10T11:58:29.241Z",
+  "elapsedMs": 121177,
+  "minRoster": 24,
+  "movingMembers": 24,
+  "renderProbes": 90,
+  "missedProbes": 0,
+  "inputToRenderedP95Ms": 267,
+  "maxObservedSnapshotAgeMs": 259,
+  "movementWritesByOperation": {},
+  "asyncStatsDelta": {},
+  "movementRowWrites": 0,
+  "stageMs": {
+    "sendToServer": {
+      "n": 90,
+      "p50": 43,
+      "p95": 71
+    },
+    "serverToTick": {
+      "n": 90,
+      "p50": 21,
+      "p95": 46
+    },
+    "tickToSnapshot": {
+      "n": 90,
+      "p50": 52,
+      "p95": 55
+    },
+    "snapshotToBrowser": {
+      "n": 90,
+      "p50": 41,
+      "p95": 44
+    },
+    "browserToRendered": {
+      "n": 90,
+      "p50": 16,
+      "p95": 120
+    }
+  },
+  "silentRemovalMs": 19624,
+  "rejoinUnique": true,
+  "completedAt": "2026-12-10T12:00:55.552Z"
+}

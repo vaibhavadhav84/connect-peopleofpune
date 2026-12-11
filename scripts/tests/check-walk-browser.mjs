@@ -32,6 +32,22 @@ async function walkRoute(context, origin, auth, touch, atSpawn) {
   const url = `${origin}/hinjewadi`;
   const enter = page.getByRole("button", {name:"Enter 3D walk"});
   const location = page.locator(".walk-location");
+  await page.addInitScript(() => {
+    const hook = new EventTarget();
+    window.__THREE_DEVTOOLS__ = hook;
+    hook.addEventListener("observe", ({detail:scene}) => {
+      if (!scene.isScene) return;
+      scene.onAfterRender = (renderer, _scene, camera) => {
+        const peer = scene.children.find(node=>node.name.startsWith("member-"));
+        if (!peer) return;
+        const pos = peer.position.clone();
+        pos.y += .4;
+        pos.project(camera);
+        const box = renderer.domElement.getBoundingClientRect();
+        window.peerPoint = {x:box.left+(pos.x+1)*box.width/2,y:box.top+(1-pos.y)*box.height/2};
+      };
+    });
+  });
   await page.goto(url);
   await enter.click();
   await expect(page.getByText("Sign in and complete your profile to enter the walk.")).toBeVisible();
@@ -39,6 +55,7 @@ async function walkRoute(context, origin, auth, touch, atSpawn) {
   const email = `walk-${touch ? "touch" : "keys"}@example.test`;
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button",{name:"Send code",exact:true}).click();
+  await expect(page.getByLabel("Verification code")).toBeVisible();
   await page.getByLabel("Verification code").fill(auth.codeFor(email));
   await page.getByRole("button",{name:"Verify code",exact:true}).click();
   await expect(page.getByRole("button",{name:"Create profile"})).toBeVisible();
@@ -75,6 +92,14 @@ async function walkRoute(context, origin, auth, touch, atSpawn) {
   await expect(page.getByLabel("Other walkers")).toContainText("Promenade");
   const stage = page.getByRole("application",{name:"Hinjewadi walking controls"});
   await stage.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>window.peerPoint);
+  const point = await page.evaluate(()=>window.peerPoint);
+  if(touch) await page.touchscreen.tap(point.x,point.y);
+  else await page.mouse.click(point.x,point.y);
+  const card = page.getByRole("dialog",{name:"Walker profile"});
+  await expect(card.getByRole("heading",{name:"Promenade Walker"})).toBeVisible();
+  await card.getByRole("button",{name:"Back to walk"}).click();
+  await expect(card).toHaveCount(0);
   if (touch) {
     const pad = page.getByRole("group",{name:"Touch movement pad"});
     const box = await pad.boundingBox();

@@ -9,3 +9,4 @@ export type Readiness = z.infer<typeof ready> | z.infer<typeof unavailable>;
 
 export * from "./profiles.js";
 export * from "./world.js";
+export * from "./social.js";

@@ -11,7 +11,7 @@ All payloads are strict UTF-8 JSON. A session ID is an opaque UUID for one room 
 | Client → server `world.join` | `{worldId:"hinjewadi",sceneRevision:string}` | Ack `{ok:true,sessionId,snapshot}` or error. Join is idempotent on the same live socket. An accepted second controller replaces the old session. |
 | Client → server `world.input` | `{sessionId,seq,moveX,moveZ,yaw}` | Volatile, ≤20/s. Start seq at 1, require increasing values and vector magnitude ≤1 with a small rounding tolerance. Components in [-1,1]. Send zero vector to stop. Snapshots carry last processed seq. |
 | Client → server `world.leave` | `{sessionId}` | Ack `{ok:true}` for owned current or just-left session. Release room slot. Other sessions receive `SESSION_INVALID`. |
-| Server → client `world.snapshot` | Snapshot shape below | Volatile full visible set at 10 Hz, including self. Apply only to current session and increasing tick. Remove absent peers on application. |
+| Server → client `world.snapshot` | Snapshot shape below | Volatile full visible set at up to 20 Hz, including self. Apply only to current session and increasing tick. Remove absent peers on application. |
 | Server → client `world.ended` | `{sessionId,reason:"replaced"\|"draining"}` | Stop controls and clear room state. A lost transport also clears the scene roster. |
 | Server → client `inbox.changed` | `{}` | Post-commit hint for an eligible member's devices after a message or conversation change. Refetch open threads and current history. |
 | Server → client `social.changed` | `{}` | Profile, relationship or access invalidation. Discard stale peer views and reconcile eligible cards, relationships and conversations. |

@@ -1,3 +1,4 @@
+import { checkSocial } from "./check-social.mjs";
 import { setTimeout } from "node:timers/promises";
 import assert from "node:assert/strict";
 
@@ -71,6 +72,44 @@ export async function checkMemberApi(origin, auth, adminSql) {
   adminSql("UPDATE pune.member SET status = 'suspended' WHERE id = :'id'::uuid;", { id: account.id });
   for (const path of ["me", "avatars"]) error(await api(path, token), 403, "FORBIDDEN");
   error(await api("me/profile", token, "PATCH", { expectedRevision: 2, listed: false }), 403, "FORBIDDEN");
+  error(await api("people", undefined), 401, "UNAUTHENTICATED");
+  error(await api("people", otherToken), 403, "FORBIDDEN");
+  error(await api("people", token), 403, "FORBIDDEN");
+  await api("me/onboarding", otherToken, "PUT", { displayName: "Reader", avatarId: "banyan", listed: true });
+  const peers = [];
+  for (let i = 0; i < 4; i++) {
+    const peer = auth.user(`directory-${i}@example.test`);
+    peers.push(peer);
+    assert.equal((await api("me/onboarding", auth.issue(peer), "PUT", {
+      displayName: "Pune Neighbour", headline: "Design practice", avatarId: "monsoon", listed: i !== 3,
+    })).status, 201);
+  }
+  const block = (a,b) => adminSql("INSERT INTO pune.member_block VALUES (:'a'::uuid, :'b'::uuid);", { a, b });
+  block(peers[2].id, other.id);
+  const first = await api("people?q=dEs&limit=1", otherToken);
+  assert.equal(first.status, 200);
+  assert.deepEqual(Object.keys(first.body.items[0]).sort(), ["avatarId","displayName","headline","id"]);
+  const next = first.body.nextCursor;
+  assert.ok(next);
+  const second = await api(`people?q=dEs&limit=1&cursor=${next}`, otherToken);
+  assert.equal(second.body.nextCursor, null);
+  assert.deepEqual([...first.body.items,...second.body.items].map(p => p.id), peers.slice(0,2).map(p => p.id).sort());
+  for (const path of ["people?limit=51","people?cursor=invalid",`people?q=pune&cursor=${next}`]) error(await api(path,otherToken),400,"INVALID_INPUT");
+  error(await api(`people?q=dEs&cursor=${next}`,auth.issue(peers[0])),400,"INVALID_INPUT");
+  assert.deepEqual((await api("people?q=%25",otherToken)).body.items, []);
+  const cardPath = id => `people/${id}`;
+  const unlisted = await api(cardPath(peers[3].id), otherToken);
+  assert.equal(unlisted.status,200);
+  assert.deepEqual(Object.keys(unlisted.body.profile).sort(), ["avatarId","displayName","headline","id"]);
+  error(await api(cardPath(peers[2].id),otherToken),404,"NOT_AVAILABLE");
+  error(await api(cardPath(account.id),otherToken),404,"NOT_AVAILABLE");
+  error(await api(cardPath(peers[3].id),token),403,"FORBIDDEN");
+  block(other.id, peers[0].id);
+  error(await api(cardPath(peers[0].id),otherToken),404,"NOT_AVAILABLE");
+  assert.deepEqual((await api("people", otherToken)).body.items.map(p => p.id), [peers[1].id]);
+  assert.equal((await api("me/profile",auth.issue(peers[1]),"PATCH",{expectedRevision:1,listed:false})).status,200);
+  assert.deepEqual((await api("people", otherToken)).body.items, []);
+  await checkSocial(api,auth,adminSql);
   auth.rotateKey();
   // The verifier limits refreshes on unknown signing keys to once every five seconds.
   await setTimeout(5100);

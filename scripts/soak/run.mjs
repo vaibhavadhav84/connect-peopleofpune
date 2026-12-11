@@ -1,3 +1,4 @@
+import { installWriteAudit, statsByOperation, difference } from "./write-audit.mjs";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createRequire } from "node:module";
@@ -9,7 +10,7 @@ const { io } = createRequire(new URL("../../apps/web/package.json", import.meta.
 const { revision } = JSON.parse(
   readFileSync(new URL("../../packages/world-data/src/hinjewadi.json", import.meta.url)),
 );
-const duration = 30 * 60 * 1000;
+const duration = (process.argv.includes("--diagnostic") ? 2 : 30) * 60 * 1000;
 
 export async function checkSoak({ apiOrigin, webOrigin, realtimeOrigin, auth, adminSql, api }) {
   const bots = [],
@@ -24,16 +25,15 @@ export async function checkSoak({ apiOrigin, webOrigin, realtimeOrigin, auth, ad
     impairment: "Linux netem on isolated TCP loopback: 40ms each way, 1% IP packet loss",
     memory: samples,
   };
-  const writes = () =>
-    Number(
-      adminSql(
-        "SELECT coalesce(sum(n_tup_ins+n_tup_upd+n_tup_del),0) FROM pg_stat_user_tables WHERE schemaname='pune';",
-      ),
-    );
+  const audited = installWriteAudit(adminSql);
   async function memory(label) {
     const response = once(api, "message");
     api.send("memory");
-    samples.push({ label, at: new Date().toISOString(), ...(await response)[0] });
+    samples.push({
+      label,
+      at: new Date().toISOString(),
+      ...(await response)[0],
+    });
   }
   async function connect(bot) {
     const socket = io(realtimeOrigin + "/v1", {
@@ -49,9 +49,10 @@ export async function checkSoak({ apiOrigin, webOrigin, realtimeOrigin, auth, ad
       socket.connect();
     });
     bot.socket = socket;
-    const reply = await socket
-      .timeout(3000)
-      .emitWithAck("world.join", { worldId: "hinjewadi", sceneRevision: revision });
+    const reply = await socket.timeout(3000).emitWithAck("world.join", {
+      worldId: "hinjewadi",
+      sceneRevision: revision,
+    });
     assert.equal(reply.ok, true);
     bot.session = reply.sessionId;
     bot.seq = 0;
@@ -68,8 +69,14 @@ export async function checkSoak({ apiOrigin, webOrigin, realtimeOrigin, auth, ad
         token = auth.issue(account);
       const r = await fetch(apiOrigin + "/api/v1/me/onboarding", {
         method: "PUT",
-        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-        body: JSON.stringify({ displayName: "Walker " + n, avatarId: "banyan" }),
+        headers: {
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          displayName: "Walker " + n,
+          avatarId: "banyan",
+        }),
       });
       assert.ok(r.ok);
       const bot = { id: account.id, token };
@@ -81,11 +88,26 @@ export async function checkSoak({ apiOrigin, webOrigin, realtimeOrigin, auth, ad
       executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || undefined,
       args: ["--enable-unsafe-swiftshader"],
     });
-    const page = await browser.newPage({ viewport: { width: 960, height: 640 }, reducedMotion: "reduce" });
+    const page = await browser.newPage({
+      viewport: { width: 960, height: 640 },
+      reducedMotion: "reduce",
+    });
     await page.addInitScript((id) => {
       const devtools = new EventTarget();
       window.__THREE_DEVTOOLS__ = devtools;
       window.soakTurns = [];
+      window.soakReceived = {};
+      const Ws = window.WebSocket;
+      window.WebSocket = class extends Ws {
+        constructor(...args) {
+          super(...args);
+          this.addEventListener("message", ({ data }) => {
+            if (typeof data !== "string" || !data.startsWith('42/v1,["world.snapshot",')) return;
+            const peer = JSON.parse(data.slice(6))[1].players.find((p) => p.id === id);
+            if (peer) window.soakReceived[Math.round(peer.yaw * 10000)] ??= Date.now();
+          });
+        }
+      };
       let lastYaw, lastX;
       devtools.addEventListener("observe", (event) => {
         const scene = event.detail;
@@ -121,13 +143,17 @@ export async function checkSoak({ apiOrigin, webOrigin, realtimeOrigin, auth, ad
     await page.getByRole("button", { name: "Create profile" }).click();
     await page.getByRole("link", { name: "Explore Hinjewadi" }).click();
     await page.getByRole("button", { name: "Enter 3D walk" }).click();
-    await expect(page.locator(".walk-location")).toHaveText("Promenade", { timeout: 45000 });
+    await expect(page.locator(".walk-location")).toHaveText("Promenade", {
+      timeout: 45000,
+    });
     const stage = page.getByRole("application");
     await stage.focus();
     await sleep(2000);
     assert.equal(bots[0].frame.players.length, 24);
     await memory("full-warm");
-    const before = writes();
+    api.send({ probe: bots[0].id, receiver: auth.user(email).id });
+    report.setupRows = audited();
+    const statsBefore = statsByOperation(adminSql);
     const start = performance.now();
     report.startedAt = new Date().toISOString();
     let lastDirection = 0,
@@ -230,8 +256,44 @@ export async function checkSoak({ apiOrigin, webOrigin, realtimeOrigin, auth, ad
       missedProbes: latencies.filter((v) => !Number.isFinite(v)).length,
       inputToRenderedP95Ms: Number.isFinite(p95) ? p95 : "unobserved",
       maxObservedSnapshotAgeMs: maxGap,
-      movementRowWrites: writes() - before,
+      movementWritesByOperation: difference(audited(), report.setupRows),
+      asyncStatsDelta: difference(statsByOperation(adminSql), statsBefore),
     });
+    report.movementRowWrites = Object.values(report.movementWritesByOperation).reduce((sum, n) => sum + n, 0);
+    const reply = once(api, "message");
+    api.send("trace");
+    const [server] = await reply;
+    const rx = await page.evaluate(() => window.soakReceived);
+    const intervals = {
+      sendToServer: [],
+      serverToTick: [],
+      tickToSnapshot: [],
+      snapshotToBrowser: [],
+      browserToRendered: [],
+    };
+    for (const event of events) {
+      const key = Math.round(event.yaw * 10000),
+        stamp = server[key];
+      if (!stamp) continue;
+      const stages = [event.at, stamp.received, stamp.applied, stamp.snapshot, rx[key], times.get(key)];
+      Object.values(intervals).forEach((values, i) => {
+        if (Number.isFinite(stages[i + 1]) && Number.isFinite(stages[i]))
+          values.push(stages[i + 1] - stages[i]);
+      });
+    }
+    report.stageMs = Object.fromEntries(
+      Object.entries(intervals).map(([stage, values]) => {
+        values.sort((a, b) => a - b);
+        return [
+          stage,
+          {
+            n: values.length,
+            p50: values[Math.floor(values.length * 0.5)],
+            p95: values[Math.ceil(values.length * 0.95) - 1],
+          },
+        ];
+      }),
+    );
     const lost = bots.at(-1),
       oldSession = lost.session;
     const silentAt = performance.now();

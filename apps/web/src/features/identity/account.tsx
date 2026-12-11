@@ -71,7 +71,7 @@ function EmailSignIn({ client }: { client: SupabaseClient }) {
   );
 }
 
-export function Account({ url, publishableKey }: { url: string; publishableKey: string }) {
+export function Account({ origin,url, publishableKey }: { origin:string; url: string; publishableKey: string }) {
   const [client, setClient] = useState<SupabaseClient>();
   const [signingOut, setSigningOut] = useState(false);
   const [session, setSession] = useState<Session | null>();
@@ -100,6 +100,6 @@ export function Account({ url, publishableKey }: { url: string; publishableKey: 
 
   if (signingOut) return <p role="status">Signing out…</p>;
   if (!client || session === undefined) return <p role="status">Opening your account…</p>;
-  if (session) return <MemberProfile key={session.user.id} client={client} userId={session.user.id} signOut={signOut} />;
+  if (session) return <MemberProfile origin={origin} key={session.user.id} client={client} userId={session.user.id} signOut={signOut} />;
   return <EmailSignIn client={client} />;
 }

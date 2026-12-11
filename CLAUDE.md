@@ -15,3 +15,5 @@ Read the [tracker](docs/IMPLEMENTATION_TRACKER.md) for the authorised phase and 
 ## Decision history
 
 Architecture decisions live in the [ADR register](docs/architecture/SYSTEM_ARCHITECTURE.md#architecture-decision-records). Add the next ID, date, status, context, decision, consequences and reconsideration trigger. Supersede a prior record by linking its successor and preserving the original rationale. A design proposal, a verified implementation and a released feature are separate tracker states.
+
+For future world and social features, review People of Bengaluru (https://peopleofbengaluru.com/) as the interaction and visual reference. Keep Pune branding, code and licensed assets original.

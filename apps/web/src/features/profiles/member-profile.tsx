@@ -3,13 +3,15 @@
 import {
   avatarCatalogue, me, myProfile, onboardingInput, type OnboardingInput, type Profile,
 } from "@people-of-pune/contracts";
+import { Connections } from "../social/connections";
+import { Directory } from "../people/directory";
 import Image from "next/image";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { MemberError, memberRequest } from "../identity/member-api";
 
-type Props = { client: SupabaseClient; userId: string; signOut: () => Promise<void> };
+type Props = { origin:string; client: SupabaseClient; userId: string; signOut: () => Promise<void> };
 type Avatar = { id: Profile["avatarId"]; label: string; previewUrl: string };
 
 export function MemberProfile(props: Props) {
@@ -18,7 +20,7 @@ export function MemberProfile(props: Props) {
   return <QueryClientProvider client={cache}><ProfileScreen {...props} /></QueryClientProvider>;
 }
 
-function ProfileScreen({ client, userId, signOut }: Props) {
+function ProfileScreen({ origin,client, userId, signOut }: Props) {
   const cache = useQueryClient();
   const meKey = ["me", userId];
   const member = useQuery({
@@ -30,6 +32,8 @@ function ProfileScreen({ client, userId, signOut }: Props) {
     queryFn: ({ signal }) => memberRequest(client, userId, "avatars", avatarCatalogue, { signal }),
   });
   const [accessLost, setAccessLost] = useState(false);
+  const [connectionsOpen,setConnectionsOpen]=useState(false);
+  const [directoryOpen, setDirectoryOpen] = useState(false);
   const [notice, setNotice] = useState("");
 
   async function save(input: OnboardingInput, revision?: number) {
@@ -76,7 +80,13 @@ function ProfileScreen({ client, userId, signOut }: Props) {
         />
       )}
       <p className="feedback" role="status">{notice}</p>
-      {member.data?.onboarding === "complete" && !accessLost && !member.isError && <a className="text-button" href="/hinjewadi">Explore Hinjewadi</a>}
+      {member.data?.onboarding === "complete" && !accessLost && !member.isError && <>
+        <a className="text-button" href="/hinjewadi">Explore Hinjewadi</a>
+        <button type="button" className="text-button" aria-expanded={directoryOpen} onClick={() => setDirectoryOpen(!directoryOpen)}>People directory</button>
+        <button type="button" className="text-button" aria-expanded={connectionsOpen} onClick={()=>setConnectionsOpen(!connectionsOpen)}>Connections and messages</button>
+        {connectionsOpen && <Connections origin={origin} client={client} viewer={userId}/>}
+        {directoryOpen && <Directory client={client} userId={userId} />}
+      </>}
     </section>
   );
 }

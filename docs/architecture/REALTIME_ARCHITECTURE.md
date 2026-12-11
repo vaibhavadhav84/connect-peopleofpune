@@ -25,7 +25,7 @@ sequenceDiagram
 - Authenticate the Socket.IO handshake, validate the subject's active status and completed profile, then create the server-owned per-user channel. Check token expiry on a timer and before admission. Refresh opens a new authenticated transport.
 - Allow one controlling world socket per member. A fresh join replaces that member's previous controller and invalidates its session. Repeating a join on the same live socket returns its current session. Check replacement before capacity so a full room still admits a controller handover.
 - Accept up to 24 members. At 20 Hz, validate bounded wish vectors, finite angles, increasing sequences and the current session. Keep the latest input per member. Expire it after 250 ms. The server limits speed and constrains the capsule against the shared scene. Use elapsed server ticks for displacement.
-- Simulate at 20 Hz, send full per-recipient snapshots at 10 Hz, and drop stale frames on backpressure. Bounded catch-up and a tick-lag alarm prevent a stalled event loop from producing a burst of movement. At this capacity a full filtered list simplifies recovery. Profile text and message content travel over HTTP.
+- Simulate at 20 Hz, send full per-recipient snapshots at up to 20 Hz, and drop stale frames on backpressure. Bounded catch-up and a tick-lag alarm prevent a stalled event loop from producing a burst of movement. At this capacity a full filtered list simplifies recovery. Profile text and message content travel over HTTP.
 - Use a heartbeat interval of 10 s and timeout of 15 s. Purge a lost presence within the 30 s budget. Leave and suspension remove the controller immediately. Retire sequence numbers and buffers with each session.
 
 ## Delivery and visibility

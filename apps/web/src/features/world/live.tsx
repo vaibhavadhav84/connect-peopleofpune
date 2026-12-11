@@ -4,6 +4,7 @@ import { io } from "socket.io-client";
 import { snapshot, type Profile, type Snapshot } from "@people-of-pune/contracts";
 import { hinjewadi } from "@people-of-pune/world-data/scene";
 import { memberClient } from "../identity/session";
+import { WalkerCard } from "./walker-card";
 import Walk from "./walk";
 
 export type Connection = {
@@ -25,6 +26,7 @@ export default function LiveWalk({
   failed: () => void;
 }) {
   const [live, setLive] = useState<Connection | null>(null);
+  const [peer,setPeer] = useState<string | null>(null);
   const [message, setMessage] = useState("Joining Hinjewadi…");
   const current = useRef<Connection | null>(null);
   useEffect(() => {
@@ -47,6 +49,7 @@ export default function LiveWalk({
     function clear(text: string) {
       current.current = null;
       setLive(null);
+      setPeer(null);
       setMessage(text);
     }
     socket.on("connect", async () => {
@@ -101,7 +104,10 @@ export default function LiveWalk({
         parsed.data.sessionId === room.frame.sessionId &&
         parsed.data.tick > room.frame.tick
       )
+      {
         room.frame = parsed.data;
+        setPeer(id => id && !parsed.data.players.some(p=>p.id===id) ? null : id);
+      }
     });
     socket.on("disconnect", (reason) => {
       if (reason !== "io client disconnect") clear("Connection interrupted. Waiting to rejoin…");
@@ -132,7 +138,8 @@ export default function LiveWalk({
     };
   }, [origin, profile.id, project]);
   return live ? (
-    <Walk live={live} avatar={profile.avatarId} leave={leave} failed={failed} />
+    <><Walk live={live} selectPeer={setPeer} avatar={profile.avatarId} leave={leave} failed={failed} />
+      {peer && <WalkerCard key={peer} peer={peer} viewer={profile.id} client={memberClient(project.url,project.key)} close={()=>setPeer(null)} />}</>
   ) : (
     <section>
       <p role="status">{message}</p>

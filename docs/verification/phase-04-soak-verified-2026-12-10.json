@@ -1,0 +1,151 @@
+{
+  "sceneRevision": "46fd0aeb3d44fc7320389875783cc26deef83c79ad6444a7a2deaa972a9ce115",
+  "durationMs": 1800000,
+  "impairment": "Linux netem on isolated TCP loopback: 40ms each way, 1% IP packet loss",
+  "memory": [
+    {
+      "label": "startup",
+      "at": "2026-12-10T12:01:09.844Z",
+      "rss": 187695104,
+      "heapTotal": 71335936,
+      "heapUsed": 34552320,
+      "external": 13795975,
+      "arrayBuffers": 343695
+    },
+    {
+      "label": "full-warm",
+      "at": "2026-12-10T12:02:24.297Z",
+      "rss": 212729856,
+      "heapTotal": 59424768,
+      "heapUsed": 36376808,
+      "external": 18583635,
+      "arrayBuffers": 1652354
+    },
+    {
+      "label": "minute-0",
+      "at": "2026-12-10T12:02:24.801Z",
+      "rss": 212779008,
+      "heapTotal": 59686912,
+      "heapUsed": 36215816,
+      "external": 17359463,
+      "arrayBuffers": 1652368
+    },
+    {
+      "label": "minute-5",
+      "at": "2026-12-10T12:07:24.663Z",
+      "rss": 181551104,
+      "heapTotal": 110542848,
+      "heapUsed": 36989776,
+      "external": 22182677,
+      "arrayBuffers": 1717905
+    },
+    {
+      "label": "minute-10",
+      "at": "2026-12-10T12:12:24.506Z",
+      "rss": 195198976,
+      "heapTotal": 177651712,
+      "heapUsed": 37023352,
+      "external": 19922105,
+      "arrayBuffers": 1848977
+    },
+    {
+      "label": "minute-15",
+      "at": "2026-12-10T12:17:24.487Z",
+      "rss": 174260224,
+      "heapTotal": 178176000,
+      "heapUsed": 37184856,
+      "external": 19319017,
+      "arrayBuffers": 1783442
+    },
+    {
+      "label": "minute-20",
+      "at": "2026-12-10T12:22:24.763Z",
+      "rss": 187662336,
+      "heapTotal": 177913856,
+      "heapUsed": 37171920,
+      "external": 21138267,
+      "arrayBuffers": 4884239
+    },
+    {
+      "label": "minute-25",
+      "at": "2026-12-10T12:27:24.622Z",
+      "rss": 178126848,
+      "heapTotal": 178176000,
+      "heapUsed": 37295792,
+      "external": 17697734,
+      "arrayBuffers": 1980049
+    },
+    {
+      "label": "minute-30",
+      "at": "2026-12-10T12:32:24.459Z",
+      "rss": 183435264,
+      "heapTotal": 178962432,
+      "heapUsed": 37405072,
+      "external": 23309535,
+      "arrayBuffers": 3529151
+    },
+    {
+      "label": "full-final",
+      "at": "2026-12-10T12:32:41.370Z",
+      "rss": 189906944,
+      "heapTotal": 178962432,
+      "heapUsed": 37404528,
+      "external": 17145064,
+      "arrayBuffers": 1717912
+    },
+    {
+      "label": "drained-gc",
+      "at": "2026-12-10T12:32:46.457Z",
+      "rss": 190283776,
+      "heapTotal": 45006848,
+      "heapUsed": 36722832,
+      "external": 16680341,
+      "arrayBuffers": 602709
+    }
+  ],
+  "setupRows": {
+    "member.INSERT": 24,
+    "profile.INSERT": 24
+  },
+  "startedAt": "2026-12-10T12:02:24.345Z",
+  "elapsedMs": 1801127,
+  "minRoster": 24,
+  "movingMembers": 24,
+  "renderProbes": 1397,
+  "missedProbes": 0,
+  "inputToRenderedP95Ms": 188,
+  "maxObservedSnapshotAgeMs": 259,
+  "movementWritesByOperation": {},
+  "asyncStatsDelta": {},
+  "movementRowWrites": 0,
+  "stageMs": {
+    "sendToServer": {
+      "n": 1397,
+      "p50": 42,
+      "p95": 47
+    },
+    "serverToTick": {
+      "n": 1397,
+      "p50": 23,
+      "p95": 47
+    },
+    "tickToSnapshot": {
+      "n": 1397,
+      "p50": 1,
+      "p95": 2
+    },
+    "snapshotToBrowser": {
+      "n": 1397,
+      "p50": 43,
+      "p95": 55
+    },
+    "browserToRendered": {
+      "n": 1397,
+      "p50": 12,
+      "p95": 17
+    }
+  },
+  "silentRemovalMs": 15442,
+  "rejoinUnique": true,
+  "completedAt": "2026-12-10T12:32:46.475Z"
+}
