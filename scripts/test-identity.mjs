@@ -7,6 +7,8 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
+import {pilotLoad} from "./pilot/load.mjs";
+import {prepareArchive,baseBackup,restoreDrill} from "./pilot/restore.mjs";
 import { startNetem } from "./soak/netem.mjs";
 import { checkSoak } from "./soak/run.mjs";
 import { checkRoom } from "./tests/check-room.mjs";
@@ -77,6 +79,8 @@ try {
     "-D", dataDir, "--username", admin.PGUSER, "--pwfile", pwfile,
     "--auth-local=trust", "--auth-host=scram-sha-256", "--encoding=UTF8", "--no-locale",
   ]);
+  const recovery=process.argv.includes("--restore");
+  if(recovery)prepareArchive(dataDir,dir);
   postgres("pg_ctl", ["-w", "-D", dataDir, "-l", join(dir, "postgres.log"), "-o", `-h 127.0.0.1 -p ${dbPort} -k '${dir}'`, "start"]);
   cleanup.push(() => postgres("pg_ctl", ["-w", "-D", dataDir, "-m", "fast", "stop"]));
   execFileSync("pnpm", ["--filter", "@people-of-pune/api", "db:migrate"], {
@@ -88,6 +92,7 @@ try {
   assert.equal(adminSql("SELECT has_schema_privilege('pune_runtime','pune','CREATE');").trim(), "f");
   assert.equal(adminSql("SELECT has_column_privilege('pune_runtime','pune.member','role','UPDATE');").trim(), "f");
 
+  if(recovery)baseBackup(postgres,dir);
   const webPort = await freePort();
   const webOrigin = `http://127.0.0.1:${webPort}`;
   const auth = await startLocalAuth(webOrigin);
@@ -106,14 +111,17 @@ try {
     cleanup.push(await startNetem(apiPort,shapedPort));
     realtimeOrigin=`http://127.0.0.1:${shapedPort}`;
   }
+  const load=process.argv.includes("--pilot-load");
   const walk = process.argv.includes("--walk");
   if (process.argv.includes("--room")) await checkRoom(apiOrigin, auth, adminSql);
-  else if (!walk && !soak) await checkMemberApi(apiOrigin, auth, adminSql);
+  else if (!walk && !soak && !load) await checkMemberApi(apiOrigin, auth, adminSql);
+  if(recovery)await restoreDrill({postgres,adminSql,apiOrigin,apiChild:apiStop.child,dir,freePort,startApp,settings,runtimeUrl,cleanup,auth});
   if (!process.argv.includes("--api-only")) {
     cleanup.push(await startApp("apps/web", ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(webPort)], {
       ...settings, PUBLIC_REALTIME_ORIGIN: realtimeOrigin, API_ORIGIN: apiOrigin,
     }, webOrigin));
-    if(soak) await checkSoak({apiOrigin,webOrigin,realtimeOrigin,auth,adminSql,api:apiStop.child});
+    if(load)await pilotLoad({apiOrigin,webOrigin,auth,adminSql});
+    else if(soak) await checkSoak({apiOrigin,webOrigin,realtimeOrigin,auth,adminSql,api:apiStop.child});
     else if (walk) await checkWalkBrowser(webOrigin, auth);
     else await checkMemberBrowser(webOrigin, auth);
   }

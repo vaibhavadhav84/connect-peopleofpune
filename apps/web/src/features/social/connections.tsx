@@ -7,13 +7,13 @@ import { memberRequest } from "../identity/member-api";
 import { Contact, type ContactProps } from "./contact";
 
 type Props = Omit<ContactProps, "peer"> & { origin: string };
-export function Connections({ client, viewer, origin }: Props) {
-  const cache = useQueryClient();
-  const [cursor, setCursor] = useState("");
-  const [peer, select] = useState("");
+export function useSocialUpdates(client:Props["client"],viewer:string,origin:string,enabled:boolean){
+  const cache=useQueryClient();
   useEffect(() => {
+    if(!enabled)return;
     const refresh = () => {
       void cache.invalidateQueries({ queryKey: ["social", viewer] });
+      void cache.invalidateQueries({queryKey:["people",viewer]});
     };
     const socket = io(new URL("/v1", origin || location.origin).href, {
       transports: ["websocket"],
@@ -32,6 +32,7 @@ export function Connections({ client, viewer, origin }: Props) {
     let active = true;
     socket.on("session.ended", async ({ reason }) => {
       refresh();
+      void cache.invalidateQueries({queryKey:["me",viewer]});
       if (reason === "expired") {
         const { data } = await client.auth.refreshSession();
         if (active && data.session?.user.id === viewer) socket.connect();
@@ -42,7 +43,11 @@ export function Connections({ client, viewer, origin }: Props) {
       socket.removeAllListeners();
       socket.disconnect();
     };
-  }, [cache, client, viewer, origin]);
+  }, [cache, client, viewer, origin,enabled]);
+}
+export function Connections({ client, viewer, origin }: Props) {
+  const [cursor, setCursor] = useState("");
+  const [peer, select] = useState("");
   const list = useQuery({
     queryKey: ["social", viewer, "relationships", cursor],
     refetchInterval: 15000,

@@ -1,3 +1,4 @@
+import { checkSafety } from "./check-safety.mjs";
 import { checkSocial } from "./check-social.mjs";
 import { setTimeout } from "node:timers/promises";
 import assert from "node:assert/strict";
@@ -9,7 +10,7 @@ export async function checkMemberApi(origin, auth, adminSql) {
     const response = await fetch(`${origin}/api/v1/${path}`, {
       method, headers, body: body === undefined ? undefined : JSON.stringify(body),
     });
-    return { status: response.status, body: await response.json(), headers: response.headers };
+    return { status: response.status, body: response.status===204?null:await response.json(), headers: response.headers };
   }
   function error(response, status, code) {
     assert.equal(response.status, status);
@@ -43,7 +44,7 @@ export async function checkMemberApi(origin, auth, adminSql) {
     const response = await fetch(`${origin}/api/v1/me/onboarding`, {
       method: "PUT", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body,
     });
-    error({ status: response.status, body: await response.json() }, status, code);
+    error({ status: response.status, body: response.status===204?null:await response.json() }, status, code);
   }
   for (const invalid of [
     { ...original, avatarId: "missing" }, { ...original, displayName: "  " },
@@ -110,6 +111,7 @@ export async function checkMemberApi(origin, auth, adminSql) {
   assert.equal((await api("me/profile",auth.issue(peers[1]),"PATCH",{expectedRevision:1,listed:false})).status,200);
   assert.deepEqual((await api("people", otherToken)).body.items, []);
   await checkSocial(api,auth,adminSql);
+  await checkSafety(api,auth,adminSql);
   auth.rotateKey();
   // The verifier limits refreshes on unknown signing keys to once every five seconds.
   await setTimeout(5100);

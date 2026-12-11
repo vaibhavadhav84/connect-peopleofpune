@@ -9,8 +9,8 @@ Snapshot on 8 December 2026. The baseline on `feature/project-foundation` at `aa
 | 02 · Identity and profiles | Implemented, verified locally, hosted OTP pending | [Entry scope and dependencies](DEVELOPMENT_ROADMAP.md#phase-02-entry-review), FR-01–03. |
 | 03 · Hinjewadi and controls | Implemented locally | Original Blender export, shared Rapier controller and HTML guide. Physical-device performance and resident review pending. |
 | 04 · Live world | Locally verified | Both mapped-scene soak checks passed on repeat. See the measurements below. |
-| 05 · Discovery and communication | Verified locally | Directory and avatar cards, connection transitions, private history, retry and access tests passed. Phase 06 member safety is next. |
-| 06 · Member safety | Planned | FR-10–13, moderation and cross-surface blocking results. |
+| 05 · Discovery and communication | Verified locally | Directory and avatar cards, connection transitions, private history, retry and access tests passed. Member safety verification is recorded below. |
+| 06 · Member safety | Verified locally | FR-10–13. PostgreSQL, Socket.IO, HTML member and moderator browser journeys passed. Hosted assurance remains a pilot gate. |
 | 07 · Pilot readiness | Planned | Quality gates, named operators, restore, deployment and product sign-off. |
 
 **Phase 00 verification.** The deliverable inventory contains 17 Markdown files. Local links and heading anchors resolve, the contract examples parse as JSON, and all five Mermaid diagrams render to SVG with Mermaid 11.12.2, including the ER diagram. The version matrix records registry and upstream checks. Runtime, device and load tests begin with the phases that introduce those components.
@@ -102,3 +102,11 @@ Members can request a connection from directory or live-avatar cards and manage 
 The production build, strict typecheck, contract tests, local identity/API suite and two-browser walk passed. Lint completed with warnings. Concurrent opposite requests produced one pending request and one stale-version response. Two simultaneous sends with one retry key returned one message. Concurrent distinct sends produced ordered sequence numbers. Unrelated members, blocked pairs and former participants could not read the thread. Two browser contexts verified request, acceptance, replies and closure through the production web proxy.
 
 Evidence is local. Hosted OTP and reference-device gates are still pending. Phase 06 owns member-facing block management, live visibility revocation, reporting and moderation before pilot release.
+
+## Phase 06 member safety · 11 December 2026
+
+Blocking ended the open conversation and excluded both members from each other’s live snapshots. A join while blocked returned a filtered initial snapshot. Removing one of two reciprocal blocks retained concealment. Removing the last block left the pair disconnected. A simultaneous send either committed before closure or was denied, and subsequent sends and history reads were denied.
+
+A recipient reported a received message after blocking. An unrelated member could not submit that evidence. An identical report retry returned the original receipt. The API denied staff reads with only one of the required role and signed assurance claims. A reviewer could not resolve their own submission. Competing resolutions produced one closure and one conflict. The room integration test verified a moderator suspension ended an active session.
+
+With WebGL disabled, two Chromium sessions connected, exchanged messages, reported a message, blocked and unblocked. A separate moderator completed the SDK authenticator challenge against the local provider fixture, inspected the reported evidence and dismissed the case. Production build, strict typecheck, eight contract tests, identity and room suites passed. Lint completed with warnings. Hosted OTP, staff authenticator provisioning and real provider verification remain pending. Phase 07 covers pilot qualification.

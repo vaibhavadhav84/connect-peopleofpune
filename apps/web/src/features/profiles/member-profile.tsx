@@ -3,7 +3,8 @@
 import {
   avatarCatalogue, me, myProfile, onboardingInput, type OnboardingInput, type Profile,
 } from "@people-of-pune/contracts";
-import { Connections } from "../social/connections";
+import { SafetyPanel } from "../safety/panel";
+import { useSocialUpdates,Connections } from "../social/connections";
 import { Directory } from "../people/directory";
 import Image from "next/image";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -33,6 +34,8 @@ function ProfileScreen({ origin,client, userId, signOut }: Props) {
   });
   const [accessLost, setAccessLost] = useState(false);
   const [connectionsOpen,setConnectionsOpen]=useState(false);
+  useSocialUpdates(client,userId,origin,member.data?.onboarding==="complete");
+  const [safety,setSafety]=useState(false);
   const [directoryOpen, setDirectoryOpen] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -84,6 +87,8 @@ function ProfileScreen({ origin,client, userId, signOut }: Props) {
         <a className="text-button" href="/hinjewadi">Explore Hinjewadi</a>
         <button type="button" className="text-button" aria-expanded={directoryOpen} onClick={() => setDirectoryOpen(!directoryOpen)}>People directory</button>
         <button type="button" className="text-button" aria-expanded={connectionsOpen} onClick={()=>setConnectionsOpen(!connectionsOpen)}>Connections and messages</button>
+        <button type="button" className="text-button" aria-expanded={safety} onClick={()=>setSafety(!safety)}>Member safety</button>
+        {safety && <SafetyPanel client={client} viewer={userId}/>}
         {connectionsOpen && <Connections origin={origin} client={client} viewer={userId}/>}
         {directoryOpen && <Directory client={client} userId={userId} />}
       </>}

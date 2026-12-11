@@ -20,6 +20,9 @@ model Member {
   lowPairs Pair[] @relation("lowMember")
   highPairs Pair[] @relation("highMember")
   messages Message[]
+  reportsFiled Report[] @relation("reportsFiled")
+  reportsReceived Report[] @relation("reportsReceived")
+  reviews CaseReview[]
   blocksMade MemberBlock[] @relation("blocksMade")
   blocksReceived MemberBlock[] @relation("blocksReceived")
 
@@ -41,11 +44,13 @@ model Profile {
 }
 
 model MemberBlock {
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   blockerId String @map("blocker_id") @db.Uuid
   blockedId String @map("blocked_id") @db.Uuid
   blocker Member @relation("blocksMade", fields: [blockerId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   blocked Member @relation("blocksReceived", fields: [blockedId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   @@id([blockerId, blockedId])
+  @@index([blockerId,createdAt(sort: Desc),blockedId(sort: Desc)],map:"block_owner_order")
   @@map("member_block")
   @@schema("pune")
 }
@@ -81,6 +86,7 @@ model Thread {
   @@schema("pune")
 }
 model Message {
+  reports Report[]
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   thread String @db.Uuid
   sender String @db.Uuid
@@ -93,5 +99,38 @@ model Message {
   @@unique([thread,seq])
   @@unique([thread,sender,clientId])
   @@map("message")
+  @@schema("pune")
+}
+
+model Report {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reporter String @db.Uuid
+  target String @db.Uuid
+  messageId String? @map("message_id") @db.Uuid
+  clientId String @map("client_id") @db.Uuid
+  fingerprint String
+  category String
+  details String
+  evidence Json
+  status String @default("open")
+  createdAt DateTime @map("created_at") @default(now()) @db.Timestamptz(3)
+  author Member @relation("reportsFiled",fields:[reporter],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  subject Member @relation("reportsReceived",fields:[target],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  message Message? @relation(fields:[messageId],references:[id],onDelete:SetNull,onUpdate:NoAction)
+  review CaseReview?
+  @@unique([reporter,clientId])
+  @@index([status,createdAt,id],map:"report_queue")
+  @@map("report")
+  @@schema("pune")
+}
+model CaseReview {
+  reportId String @id @map("report_id") @db.Uuid
+  moderator String @db.Uuid
+  decision String
+  reason String
+  decidedAt DateTime @map("decided_at") @default(now()) @db.Timestamptz(3)
+  case Report @relation(fields:[reportId],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  reviewer Member @relation(fields:[moderator],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  @@map("case_review")
   @@schema("pune")
 }

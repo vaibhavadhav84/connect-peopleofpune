@@ -15,6 +15,7 @@ export async function startLocalAuth(browserOrigin) {
   const codes = new Map();
   const tokens = new Map();
   const refreshTokens = new Map();
+  const factors=new Map();
   let refreshed = 0;
   let origin;
 
@@ -43,11 +44,11 @@ export async function startLocalAuth(browserOrigin) {
     return token;
   }
 
-  function session(account, ttl) {
+  function session(account, ttl, claims={}) {
     const refreshToken = randomUUID();
     refreshTokens.set(refreshToken, account);
     return {
-      access_token: issue(account, {}, ttl), refresh_token: refreshToken, token_type: "bearer",
+      access_token: issue(account, claims, ttl), refresh_token: refreshToken, token_type: "bearer",
       expires_in: ttl, expires_at: Math.floor(Date.now() / 1000) + ttl, user: account,
     };
   }
@@ -68,6 +69,18 @@ export async function startLocalAuth(browserOrigin) {
     for await (const chunk of req) chunks.push(chunk);
     const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {};
     const bearer = req.headers.authorization?.replace(/^Bearer /i, "");
+    const factorRequest=/^\/auth\/v1\/factors\/([^/]+)\/(challenge|verify)$/.exec(path);
+    if(factorRequest){
+      const account=tokens.get(bearer),factor=factors.get(account?.id);
+      if(!factor || factor.id!==factorRequest[1])return send(403,{message:"Unknown fixture factor"});
+      if(factorRequest[2]==="challenge"){
+        factor.challenge=randomUUID();
+        return send(200,{id:factor.challenge,type:"totp",expires_at:Math.floor(Date.now()/1000)+60});
+      }
+      if(!factor.challenge || factor.challenge!==body.challenge_id || body.code!==factor.code)return send(403,{message:"Invalid fixture challenge"});
+      factor.challenge=null;
+      return send(200,session(account,3600,{aal:"aal2"}));
+    }
     switch (path) {
       case "/auth/v1/otp":
         if (!body.email?.endsWith("@example.test")) return send(400, { message: "Synthetic email required" });
@@ -105,6 +118,11 @@ export async function startLocalAuth(browserOrigin) {
   return {
     origin, publishableKey, user, issue,
     rotateKey: () => { key = signingKey(); },
+    enrollFixtureFactor(email){
+      const account=user(email),id=randomUUID(),code=String(randomInt(100000,1000000));
+      account.factors=[{id,factor_type:"totp",status:"verified"}];
+      factors.set(account.id,{id,code});return code;
+    },
     codeFor: (email) => codes.get(email),
     refreshCount: () => refreshed,
     close: () => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }),

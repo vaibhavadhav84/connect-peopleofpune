@@ -17,6 +17,8 @@
     "test:world": "pnpm --filter @people-of-pune/world-data build && pnpm --filter @people-of-pune/world-data test:world",
     "test:walk": "node scripts/test-identity.mjs --walk",
     "test:room": "node scripts/test-identity.mjs --room --api-only",
+    "test:restore": "node scripts/test-identity.mjs --restore --api-only",
+    "test:pilot-load": "node scripts/test-identity.mjs --pilot-load",
     "test:soak": "node scripts/test-identity.mjs --soak"
   },
   "devDependencies": {

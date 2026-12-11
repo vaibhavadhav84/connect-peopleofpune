@@ -7,8 +7,10 @@ import { memberError, unauthenticated } from "../../platform/errors.js";
 interface MemberRequest {
   method: string;
   headers: { authorization?: string };
+  staffAssurance?: boolean;
   memberId?: string;
 }
+export const StaffAssurance = createParamDecorator((_data:unknown,ctx:ExecutionContext)=>ctx.switchToHttp().getRequest<MemberRequest>().staffAssurance===true);
 export const MemberId = createParamDecorator((_data: unknown, ctx: ExecutionContext) =>
   ctx.switchToHttp().getRequest<MemberRequest>().memberId);
 
@@ -46,8 +48,9 @@ export class VerifiedMember implements CanActivate {
     const token = /^Bearer ([^\s]+)$/i.exec(request.headers.authorization ?? "")?.[1];
     if (!token) throw unauthenticated();
     const readResponse = request.method === "GET" ? context.switchToHttp().getResponse<ServerResponse>() : undefined;
-    const { id } = await this.verify(token, readResponse);
+    const { id, staffAssurance } = await this.verify(token, readResponse);
     request.memberId = id;
+    request.staffAssurance=staffAssurance;
     return true;
   }
 
@@ -57,6 +60,7 @@ export class VerifiedMember implements CanActivate {
     }
 
     let id: string;
+    let staffAssurance=false;
     let expires: number;
     try {
       const { payload } = await jwtVerify(token, this.keys, {
@@ -64,6 +68,7 @@ export class VerifiedMember implements CanActivate {
         requiredClaims: ["exp", "sub", "iat"],
       });
       expires = z.number().int().parse(payload.exp) * 1000;
+      staffAssurance=payload.aal==="aal2";
       id = claims.parse(payload).sub;
     } catch (error) {
       if (error instanceof errors.JWKSTimeout || error instanceof TypeError ||
@@ -100,6 +105,6 @@ export class VerifiedMember implements CanActivate {
     if (!user.ok) throw unauthenticated();
     const result = confirmedUser.safeParse(await user.json().catch(() => null));
     if (!result.success || result.data.id !== id) throw unauthenticated();
-    return { id, expires };
+    return { id, expires, staffAssurance };
   }
 }

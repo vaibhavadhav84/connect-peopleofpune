@@ -7,11 +7,11 @@ export class MemberError extends Error {
 
 export async function memberRequest<T>(
   client: SupabaseClient, subject: string, path: string, schema: { parse(input: unknown): T },
-  options: { method?: "PUT" | "PATCH" | "POST"; input?: unknown; signal?: AbortSignal } = {},
+  options: { method?: "PUT" | "PATCH" | "POST" | "DELETE"; input?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
   const request = (accessToken: string) => fetch("/api/v1/" + path, {
     method: options.method ?? "GET",
-    headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+    headers: { Authorization: "Bearer " + accessToken, ...(options.input===undefined?{}:{"Content-Type":"application/json"}) },
     cache: "no-store", credentials: "omit", signal: options.signal,
     body: options.input === undefined ? undefined : JSON.stringify(options.input),
   });
@@ -22,7 +22,7 @@ export async function memberRequest<T>(
     const { data: refreshed } = await client.auth.refreshSession();
     if (refreshed.session?.user.id === subject) response = await request(refreshed.session.access_token);
   }
-  const payload: unknown = await response.json();
+  const payload: unknown = response.status===204 ? null : await response.json();
   if (!response.ok) {
     const parsed = apiError.safeParse(payload);
     throw new MemberError(response.status, parsed.success ? parsed.data.error.message : "The member service is unavailable.");

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { joinWorld, leaveWorld, movement, type Profile, type Snapshot } from "@people-of-pune/contracts";
 import { createWalk, loadPhysics } from "@people-of-pune/world-data/physics";
 import { hinjewadi } from "@people-of-pune/world-data/scene";
+import { Database } from "../../platform/database.js";
 import { VerifiedMember } from "../identity/identity.js";
 import { ProfilesService } from "../profiles/profiles.service.js";
 
@@ -15,6 +16,7 @@ const applied = channel("pune.room.applied");
 const snapshotSent = channel("pune.room.snapshot");
 
 type Player = {
+  hidden:Set<string>;
   id: string;
   sessionId: string;
   socket: Socket;
@@ -43,11 +45,26 @@ function errorCode(error: unknown) {
 @Injectable()
 export class LiveRoom implements BeforeApplicationShutdown {
   constructor(
+    @Inject(Database) private db:Database,
     @Inject(VerifiedMember) private readonly identity: VerifiedMember,
     @Inject(ProfilesService) private readonly profiles: ProfilesService,
   ) {}
   private io?: Server;
   private timer?: NodeJS.Timeout;
+  private policyRevision=0;
+  visibility(a:string,b:string,hidden:boolean){
+    this.policyRevision++;
+    for(const [owner,peer] of [[a,b],[b,a]] as const){
+      const p=this.players.get(owner);
+      if(hidden)p?.hidden.add(peer);else p?.hidden.delete(peer);
+    }
+  }
+  revoke(id:string){
+    this.policyRevision++;
+    const clients=this.io?.of("/v1").in("member:"+id);
+    clients?.emit("session.ended",{reason:"forbidden"});
+    clients?.disconnectSockets(true);
+  }
   private tick = 0;
   private draining = false;
   private readonly players = new Map<string, Player>();
@@ -141,7 +158,10 @@ export class LiveRoom implements BeforeApplicationShutdown {
       if (!parsed.success) return ack(denial("INVALID_INPUT"));
       if (parsed.data.sceneRevision !== hinjewadi.revision) return ack(denial("SCENE_MISMATCH"));
       try {
+        const revision=this.policyRevision;
         const { profile } = await this.profiles.getMe(id);
+        const blocks=await this.db.required.memberBlock.findMany({where:{OR:[{blockerId:id},{blockedId:id}]}});
+        if(revision!==this.policyRevision)return ack(denial("UNAVAILABLE"));
         if (this.draining) return ack(denial("UNAVAILABLE"));
         if (!socket.connected || expires <= Date.now() || !profile) return ack(denial("FORBIDDEN"));
         let p = this.players.get(id);
@@ -156,6 +176,7 @@ export class LiveRoom implements BeforeApplicationShutdown {
           }
           p = {
             id,
+            hidden:new Set(blocks.map(b=>b.blockerId===id?b.blockedId:b.blockerId)),
             sessionId: randomUUID(),
             socket,
             avatarId: profile.avatarId,
@@ -242,7 +263,7 @@ export class LiveRoom implements BeforeApplicationShutdown {
       sessionId: receiver.sessionId,
       tick: this.tick,
       lastProcessedSeq: receiver.processed,
-      players,
+      players:receiver.hidden.size?players.filter(p=>!receiver.hidden.has(p.id)):players,
     };
   }
   private advance() {

@@ -52,19 +52,31 @@ export async function checkRoom(origin, auth, adminSql) {
     b.on("world.snapshot", (value) => {
       frameB = value;
     });
-    for (let seq = 1; seq <= 66; seq++) {
-      for (const [s, session] of [
-        [a, first],
-        [b, second],
-      ])
-        s.volatile.emit("world.input", { sessionId: session.sessionId, seq, moveX: 0, moveZ: -1, yaw: 0 });
-      await sleep(50);
+    const deadline=Date.now()+12000;
+    for(let seq=1;Date.now()<deadline;seq++){
+      const players=frameA?.players ?? [];
+      if(players.length===2 && players.every(p=>Math.abs(p.position[2])<1))break;
+      for(const [socket,session,id] of [[a,first,one.account.id],[b,second,two.account.id]]){
+        const z=players.find(p=>p.id===id)?.position[2]??10;
+        socket.volatile.emit("world.input",{sessionId:session.sessionId,seq,moveX:0,moveZ:Math.abs(z)<0.5?0:-Math.sign(z),yaw:0});
+      }
+      await sleep(55);
     }
     await sleep(350);
     for (const frame of [frameA, frameB]) {
       assert.equal(frame.players.length, 2);
       for (const player of frame.players) assert.ok(Math.abs(player.position[2]) < 2.4, "reach tea stall");
     }
+    const blockURL=origin+"/api/v1/me/blocks/"+two.account.id;
+    const block=method=>fetch(blockURL,{method,headers:{Authorization:"Bearer "+one.token}});
+    assert.equal((await block("PUT")).status,204);
+    await sleep(180);
+    assert.deepEqual(frameA.players.map(p=>p.id),[one.account.id]);
+    assert.deepEqual(frameB.players.map(p=>p.id),[two.account.id]);
+    assert.equal((await join(b)).snapshot.players.length,1);
+    assert.equal((await block("DELETE")).status,204);
+    await sleep(180);
+    assert.equal(frameA.players.length,2);
     const replacement = await connect(one);
     const handover = await join(replacement);
     assert.notEqual(handover.sessionId, first.sessionId);
@@ -93,7 +105,13 @@ export async function checkRoom(origin, auth, adminSql) {
         resolve(value);
       });
     });
-    adminSql("UPDATE pune.member SET status = 'suspended' WHERE id = :'id'::uuid;", { id: two.account.id });
+    const mod=await member("moderator");
+    adminSql("UPDATE pune.member SET role='moderator' WHERE id=:'id'::uuid",{id:mod.account.id});
+    const post=(path,token,data)=>fetch(origin+"/api/v1/"+path,{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify(data)});
+    const report=await post("reports",one.token,{targetId:two.account.id,clientReportId:crypto.randomUUID(),category:"other"});
+    assert.equal(report.status,201);
+    const decision=await post("moderation/reports/"+(await report.json()).id+"/resolution",auth.issue(mod.account,{aal:"aal2"}),{decision:"suspend",reason:"Room fixture"});
+    assert.equal(decision.status,200);
     assert.deepEqual(await ended, { reason: "forbidden" });
     console.log(
       "Passed two-member tea-stall walk, controller handover, disconnect, rejoin and 24-member capacity.",

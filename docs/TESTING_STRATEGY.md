@@ -40,3 +40,7 @@ For a two-minute diagnostic, run `node scripts/test-identity.mjs --soak --diagno
 ## Connections and private messages
 
 After a production build, `pnpm test:identity` exercises the Phase 05 social migration on disposable PostgreSQL using the runtime role. It includes competing connection requests, concurrent identical and distinct sends, role checks, exclusive sequence bounds, blocked and unrelated members, old-thread denial and reopening. Two independent Chromium sessions request, accept, exchange messages and disconnect through the account screens. `pnpm test:walk` covers avatar-card selection and dismissal in the rendered world.
+
+## Member safety
+
+Run `pnpm test:identity` and `pnpm test:room` against the production build. The safety fixtures cover both block directions, a concurrent send, old thread access, frozen evidence after blocking, scoped recipient checks, report retries, staff role and assurance, prohibited self-review, and competing resolutions. Browser tests exercise blocking and reporting using the HTML account screen. The local provider simulates an enrolled authenticator. Hosted authenticator enrolment and real challenge delivery require staging. The room suite verifies filtered snapshots, a join during an existing block, unblock propagation and live suspension.

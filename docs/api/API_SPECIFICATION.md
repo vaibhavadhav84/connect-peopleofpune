@@ -44,7 +44,7 @@ Paths in the table are relative to the application prefix. Anonymous operational
 
 Operational `GET /health/live` reports process liveness with 200 and a minimal status. Internal `GET /health/ready` returns 200 or 503 based on required dependencies and drain state, without credentials, topology or stack traces. Phase 01 introduces liveness and foundation readiness only.
 
-The [machine-readable contract](../../packages/contracts/openapi.json) covers the health probes, identity and profile operations, member directory, connection actions, conversation lists and private message history and sends. Block management, reporting and moderation are planned for Phase 06. Its response can be checked without provisioning an identity or database. Readiness uses `{"status":"ready"}` on success and `{"status":"unavailable"}` on 503. The liveness excerpt below illustrates the shape. Once an endpoint has shipped, keep additive response fields compatible with v1 consumers.
+The [machine-readable contract](../../packages/contracts/openapi.json) covers the health probes, identity and profile operations, member directory, connection actions, conversation lists and private message history and sends. Phase 06 adds the block list and mutations, member report submission, the moderator queue, scoped case evidence and one-time case resolution. Moderator routes require the application moderator role and a verified Supabase aal2 token. Its response can be checked without provisioning an identity or database. Readiness uses `{"status":"ready"}` on success and `{"status":"unavailable"}` on 503. The liveness excerpt below illustrates the shape. Once an endpoint has shipped, keep additive response fields compatible with v1 consumers.
 
 ```json
 {

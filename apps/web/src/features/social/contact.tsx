@@ -1,4 +1,5 @@
 "use client";
+import { BlockControl, ReportControl } from "../safety/controls";
 import { historyPage, message, peerDetail, relationship } from "@people-of-pune/contracts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -60,6 +61,8 @@ export function Contact({ client, viewer, peer }: ContactProps) {
           {label}
         </button>
       ))}
+      <BlockControl client={client} viewer={viewer} peer={peer} />
+      <ReportControl client={client} viewer={viewer} peer={peer}/>
       {update.isError && <p role="alert">{update.error.message}</p>}
       {r.conversationId && (
         <Messages key={r.conversationId} client={client} viewer={viewer} thread={r.conversationId} />
@@ -127,6 +130,7 @@ function Messages({ client, viewer, thread }: { client: SupabaseClient; viewer: 
           .map((m) => (
             <li key={m.id}>
               <strong>{m.senderId === viewer ? "You" : "Them"}</strong> {m.text}
+              {m.senderId!==viewer && <ReportControl client={client} viewer={viewer} peer={m.senderId} messageId={m.id}/>}
             </li>
           ))}
       </ol>

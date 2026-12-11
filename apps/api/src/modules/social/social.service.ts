@@ -26,7 +26,7 @@ export async function currentPair(tx: Tx, actor: string, peer: string, lock = fa
   >`SELECT ${columns} FROM pune.pair WHERE lo=${lo}::uuid AND hi=${hi}::uuid ${lock ? Prisma.sql`FOR UPDATE` : Prisma.empty}`;
   return relationship.parse({ peerId: peer, ...(row ?? empty) });
 }
-async function viewer(tx: Tx, id: string) {
+export async function viewer(tx: Tx, id: string) {
   if (
     !(await tx.profile.findFirst({
       where: { memberId: id, member: { status: "active" } },
@@ -52,7 +52,7 @@ async function eligible(tx: Tx, actor: string, peer: string) {
   )
     throw absent();
 }
-async function lockMembers(tx: Tx, a: string, b: string) {
+export async function lockMembers(tx: Tx, a: string, b: string) {
   await tx.$queryRaw`SELECT id FROM pune.member WHERE id IN (${a}::uuid,${b}::uuid) ORDER BY id FOR SHARE`;
 }
 async function threadAccess(tx: Tx, id: string, actor: string, lock: boolean) {

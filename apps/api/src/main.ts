@@ -4,6 +4,8 @@ import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { SafetyController } from "./modules/safety/safety.controller.js";
+import { SafetyService } from "./modules/safety/safety.service.js";
 import { SocialService } from "./modules/social/social.service.js";
 import { SocialController } from "./modules/social/social.controller.js";
 import { PeopleController } from "./modules/people/people.controller.js";
@@ -24,8 +26,8 @@ const config = z.object({
 });
 
 @Module({
-  controllers: [HealthController, ProfilesController, PeopleController, SocialController],
-  providers: [SocialService, LiveRoom, HealthState, Database, VerifiedMember, ProfilesService],
+  controllers: [HealthController, ProfilesController, PeopleController, SocialController,SafetyController],
+  providers: [SafetyService,SocialService, LiveRoom, HealthState, Database, VerifiedMember, ProfilesService],
 })
 class AppModule {}
 
