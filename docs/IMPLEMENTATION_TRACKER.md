@@ -11,7 +11,7 @@ Snapshot on 8 December 2026. The baseline on `feature/project-foundation` at `aa
 | 04 · Live world | Locally verified | Both mapped-scene soak checks passed on repeat. See the measurements below. |
 | 05 · Discovery and communication | Verified locally | Directory and avatar cards, connection transitions, private history, retry and access tests passed. Member safety verification is recorded below. |
 | 06 · Member safety | Verified locally | FR-10–13. PostgreSQL, Socket.IO, HTML member and moderator browser journeys passed. Hosted assurance remains a pilot gate. |
-| 07 · Pilot readiness | Planned | Quality gates, named operators, restore, deployment and product sign-off. |
+| 07 · Pilot readiness | In progress · public pilot on hold | [Qualification results and outstanding release gates](verification/PHASE_07_PILOT_READINESS.md). |
 
 **Phase 00 verification.** The deliverable inventory contains 17 Markdown files. Local links and heading anchors resolve, the contract examples parse as JSON, and all five Mermaid diagrams render to SVG with Mermaid 11.12.2, including the ER diagram. The version matrix records registry and upstream checks. Runtime, device and load tests begin with the phases that introduce those components.
 

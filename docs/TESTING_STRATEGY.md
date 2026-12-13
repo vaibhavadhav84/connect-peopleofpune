@@ -44,3 +44,11 @@ After a production build, `pnpm test:identity` exercises the Phase 05 social mig
 ## Member safety
 
 Run `pnpm test:identity` and `pnpm test:room` against the production build. The safety fixtures cover both block directions, a concurrent send, old thread access, frozen evidence after blocking, scoped recipient checks, report retries, staff role and assurance, prohibited self-review, and competing resolutions. Browser tests exercise blocking and reporting using the HTML account screen. The local provider simulates an enrolled authenticator. Hosted authenticator enrolment and real challenge delivery require staging. The room suite verifies filtered snapshots, a join during an existing block, unblock propagation and live suspension.
+
+## Pilot qualification
+
+Use the pinned Node and pnpm versions, build the production workspaces, and configure the local PostgreSQL binary directory as for the identity suite. Both pilot commands provision isolated loopback services and synthetic identities.
+
+- `pnpm test:restore` takes a physical base backup before fixture traffic, archives WAL, creates a restore point, commits later changes, terminates the disposable source API and promotes a second database to the selected point. It reapplies a pending erasure, compares product rows, checks runtime grants and verifies an idempotent message retry through the recovered API. The reported recovery time includes starting the replacement API and its authenticated checks.
+- `pnpm test:pilot-load` seeds 10,000 profiles, admits 24 Socket.IO clients and schedules 1,200 commands over one minute through the local Next.js proxy. It measures directory reads, message sends and receipt of the matching message through an online peer's HTTP history after a socket hint. The recipient timing includes the send request and API read. Browser paint, hosted ingress and regional network latency require separate measurements.
+- Run `sh scripts/smoke-compose.sh` on a Docker host to verify the actual release images, migrations and database permissions. The container and native suites share the serving-role grant checks.

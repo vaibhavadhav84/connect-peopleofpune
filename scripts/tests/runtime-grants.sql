@@ -1,0 +1,13 @@
+SELECT has_schema_privilege('pune', 'USAGE')
+       AND NOT has_schema_privilege('pune', 'CREATE')
+       AND has_table_privilege('pune.profile', 'SELECT')
+       AND has_table_privilege('pune.profile', 'INSERT')
+       AND has_column_privilege('pune.profile', 'display_name', 'UPDATE')
+       AND has_column_privilege('pune.member', 'id', 'INSERT')
+       AND NOT has_column_privilege('pune.member', 'role', 'INSERT')
+       AND has_column_privilege('pune.member', 'status', 'UPDATE')
+       AND NOT has_column_privilege('pune.member', 'role', 'UPDATE')
+       AND NOT has_table_privilege('pune.case_review', 'UPDATE')
+       AND NOT has_table_privilege('pune.case_review', 'DELETE')
+       AND NOT has_table_privilege('pune._prisma_migrations', 'SELECT')
+       AND NOT has_table_privilege('pune.member', 'DELETE');

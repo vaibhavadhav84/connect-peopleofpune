@@ -7,6 +7,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
+import {checkIngress} from "./pilot/staging.mjs";
 import {pilotLoad} from "./pilot/load.mjs";
 import {prepareArchive,baseBackup,restoreDrill} from "./pilot/restore.mjs";
 import { startNetem } from "./soak/netem.mjs";
@@ -92,6 +93,10 @@ try {
   assert.equal(adminSql("SELECT has_schema_privilege('pune_runtime','pune','CREATE');").trim(), "f");
   assert.equal(adminSql("SELECT has_column_privilege('pune_runtime','pune.member','role','UPDATE');").trim(), "f");
 
+  const grants = postgres("psql", ["-XAtq", "--set", "ON_ERROR_STOP=1", "-f", "scripts/tests/runtime-grants.sql"], {
+    env: { ...admin, PGUSER: "pune_runtime", PGPASSWORD: appPassword },
+  });
+  assert.equal(grants.trim(), "t", "Serving role must pass the release privilege checks.");
   if(recovery)baseBackup(postgres,dir);
   const webPort = await freePort();
   const webOrigin = `http://127.0.0.1:${webPort}`;
@@ -123,7 +128,10 @@ try {
     if(load)await pilotLoad({apiOrigin,webOrigin,auth,adminSql});
     else if(soak) await checkSoak({apiOrigin,webOrigin,realtimeOrigin,auth,adminSql,api:apiStop.child});
     else if (walk) await checkWalkBrowser(webOrigin, auth);
-    else await checkMemberBrowser(webOrigin, auth);
+    else {
+      await checkIngress(webOrigin, realtimeOrigin);
+      await checkMemberBrowser(webOrigin, auth);
+    }
   }
 } finally {
   try {

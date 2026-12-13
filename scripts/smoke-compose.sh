@@ -36,16 +36,6 @@ test "$(owner_sql "SELECT count(*) FROM pune.profile")" = 0
 
 # Exercise password authentication and inspect effective privileges under the app login.
 allowed=$(PGPASSWORD="$POSTGRES_APP_PASSWORD" docker compose exec -T -e PGPASSWORD db \
-  psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U pune_runtime -d peopleofpune -Atc "
-    SELECT has_schema_privilege('pune', 'USAGE')
-       AND NOT has_schema_privilege('pune', 'CREATE')
-       AND has_table_privilege('pune.profile', 'SELECT')
-       AND has_table_privilege('pune.profile', 'INSERT')
-       AND has_column_privilege('pune.profile', 'display_name', 'UPDATE')
-       AND has_column_privilege('pune.member', 'id', 'INSERT')
-       AND NOT has_column_privilege('pune.member', 'role', 'INSERT')
-       AND NOT has_column_privilege('pune.member', 'status', 'UPDATE')
-       AND NOT has_table_privilege('pune._prisma_migrations', 'SELECT')
-       AND NOT has_table_privilege('pune.member', 'DELETE')")
+  psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -U pune_runtime -d peopleofpune -At < scripts/tests/runtime-grants.sql)
 test "$allowed" = t
 echo "Passed container health, protected API, avatar delivery, volume upgrade, migration replay and runtime grants."

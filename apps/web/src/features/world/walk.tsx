@@ -8,43 +8,22 @@ import type { Profile } from "@people-of-pune/contracts";
 import { Suspense, useEffect, useRef, useState,type RefObject } from "react";
 import { type Group, Mesh, Vector3 } from "three";
 import { drawWalkMap } from "./walk-map";
+import { previewResidents } from "./preview-residents";
+import { Avatar } from "./avatar";
 import { StreetSigns } from "./street-signs";
 import { Cityscape } from "./cityscape";
 import { walkControls, type WalkControls } from "./control";
 
 import type { Connection } from "./live";
 
-type WalkProps = { selectPeer?: (id: string) => void; live?: Connection; avatar: Profile["avatarId"]; leave: () => void; failed: () => void };
-const colors = { banyan: "#476b4f", monsoon: "#507798", marigold: "#cf863b" };
-const movementKeys = new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyQ","KeyE","KeyR","KeyF"]);
-function Avatar({ preset }: { preset: Profile["avatarId"] }) {
-  const rig=useRef<Group>(null);
-  const stride=useRef({x:0,z:0,phase:0});
-  useFrame(()=>{
-    const group=rig.current,position=group?.parent?.position;
-    if(!group || !position)return;
-    const gait=stride.current;
-    const distance=Math.hypot(position.x-gait.x,position.z-gait.z);
-    gait.x=position.x;gait.z=position.z;
-    gait.phase+=Math.min(distance,.2)*7;
-    const swing=distance>.001?Math.sin(gait.phase)*.46:0;
-    for(const joint of group.children)if(joint.userData.swing)joint.rotation.x=swing*joint.userData.swing;
-  });
-  return <group ref={rig}>
-    <mesh position={[0,-.835,0]} rotation={[-Math.PI/2,0,0]} scale={[.4,.31,1]}><circleGeometry args={[1,16]}/><meshBasicMaterial color="#42382c" transparent opacity={.24} depthWrite={false}/></mesh>
-    <mesh position={[0,.12,0]}><capsuleGeometry args={[.27,.39,2,8]} /><meshStandardMaterial color={colors[preset]} /></mesh>
-    <mesh position={[0,.65,0]}><sphereGeometry args={[.235,10,8]} /><meshStandardMaterial color="#b87a55" /></mesh>
-    <mesh position={[0,.75,.025]} scale={[1,.63,1]}><sphereGeometry args={[.245,10,8]} /><meshStandardMaterial color="#352e2a" /></mesh>
-    {[-.32,.32].map((x)=><group key={x} userData={{swing:Math.sign(x)}} position={[x,.07,0]} rotation={[0,0,x*.4]}>
-      <mesh position={[0,.08,0]}><capsuleGeometry args={[.095,.14,2,8]}/><meshStandardMaterial color={colors[preset]}/></mesh>
-      <mesh position={[0,-.1,0]}><capsuleGeometry args={[.075,.18,2,8]}/><meshStandardMaterial color="#b87a55"/></mesh>
-    </group>)}
-    {[-.14,.14].map((x) => <group key={x} position={[x,-.23,0]} userData={{swing:-Math.sign(x)}}><mesh position={[0,-.26,0]}><capsuleGeometry args={[.115,.42,2,8]} /><meshStandardMaterial color="#34464a" /></mesh><mesh position={[0,-.54,-.045]}><boxGeometry args={[.19,.12,.29]}/><meshStandardMaterial color="#413b32"/></mesh></group>)}
-  </group>;
+type WalkProps = { openLogin?:()=>void; selectPeer?: (id: string) => void; live?: Connection; avatar: Profile["avatarId"]; leave: () => void; failed: () => void };
+const movementKeys = new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyQ","KeyX","KeyR","KeyF"]);
+function FocusRing(){
+  return <mesh position={[0,-.82,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[.46,.52,48]}/><meshBasicMaterial color="#ffbf42"/></mesh>;
 }
 
 type SnapshotPlayers = Connection["frame"]["players"];
-function Peer({id,avatar,live,selectPeer}:{selectPeer:WalkProps["selectPeer"];id:string;avatar:Profile["avatarId"];live:Connection}){
+function Peer({focused,id,avatar,live,selectPeer}:{focused:boolean;selectPeer:WalkProps["selectPeer"];id:string;avatar:Profile["avatarId"];live:Connection}){
   const ref=useRef<Group>(null);
   const [target]=useState(()=>new Vector3());
   const first=useRef(true);
@@ -56,14 +35,15 @@ function Peer({id,avatar,live,selectPeer}:{selectPeer:WalkProps["selectPeer"];id
     ref.current.rotation.y=p.yaw;first.current=false;
   });
   // biome-ignore lint/a11y/noStaticElementInteractions: Three.js mesh picking has a keyboard-accessible walker selector outside the canvas.
-  return <group ref={ref} name={`member-${id}`} onClick={(event)=>{event.stopPropagation(); if(event.delta<=5)selectPeer?.(id);}}><Avatar preset={avatar}/></group>;
+  return <group ref={ref} name={`member-${id}`} onClick={(event)=>{event.stopPropagation(); if(event.delta<=5)selectPeer?.(id);}}><Avatar preset={avatar}/>{focused && <FocusRing/>}</group>;
 }
 
-function Street({ selectPeer, rosterChanged, controls, avatar, notify, live, nearby, map }: { selectPeer:WalkProps["selectPeer"]; rosterChanged:(peers:SnapshotPlayers)=>void; map:RefObject<HTMLCanvasElement|null>; live?:Connection; nearby:(place:string)=>void; controls: WalkControls; avatar: WalkProps["avatar"]; notify: (s: string) => void }) {
+function Street({ focusChanged, selectPeer, rosterChanged, controls, avatar, notify, live, nearby, map }: { focusChanged:(id:string|null)=>void; selectPeer:WalkProps["selectPeer"]; rosterChanged:(peers:SnapshotPlayers)=>void; map:RefObject<HTMLCanvasElement|null>; live?:Connection; nearby:(place:string)=>void; controls: WalkControls; avatar: WalkProps["avatar"]; notify: (s: string) => void }) {
   const { scene } = useGLTF(hinjewadi.model, false, false);
   const simulation = useRef<ReturnType<typeof createWalk> | null>(null);
   const [peers,setPeers]=useState<SnapshotPlayers>([]);
   const prediction=useRef({tick:-1,inputs:[] as {seq:number;x:number;z:number}[]});
+  const [focused,setFocused]=useState<string|null>(null);
   const previousNearby=useRef("");
   const roster=useRef("");
   const player = useRef<Group>(null);
@@ -88,7 +68,7 @@ function Street({ selectPeer, rosterChanged, controls, avatar, notify, live, nea
     const walk = simulation.current;
     if (!walk || !player.current || document.hidden) return;
     const dt = Math.min(elapsed, .15);
-    controls.yaw += (Number(controls.keys.has("KeyQ")) - Number(controls.keys.has("KeyE"))) * dt * 1.6;
+    controls.yaw += (Number(controls.keys.has("KeyQ")) - Number(controls.keys.has("KeyX"))) * dt * 1.6;
     controls.tilt((Number(controls.keys.has("KeyR")) - Number(controls.keys.has("KeyF"))) * dt);
     const wish = controls.movement();
     frame.accumulator += dt;
@@ -117,13 +97,24 @@ function Street({ selectPeer, rosterChanged, controls, avatar, notify, live, nea
     }
     figure.position.lerp(frame.current,frame.reported && figure.position.distanceToSquared(frame.current)<4 ? Math.min(1,dt*18) : 1);
     const others=live?.frame.players.filter(p=>p.id!==live.self) ?? [];
+    let closest:string|null=null;
+    let range=3;
+    for(const person of live ? others : previewResidents){
+      const dx=person.position[0]-figure.position.x, dz=person.position[2]-figure.position.z;
+      const distance=Math.hypot(dx,dz);
+      const facing=-Math.sin(figure.rotation.y)*dx-Math.cos(figure.rotation.y)*dz;
+      if(distance<range && (distance<.35 || facing>=distance*.6)){closest=person.id;range=distance;}
+    }
+    if(closest!==focused){setFocused(closest);focusChanged(closest);}
     const description=others.map(p=>landmarkAt(p.position[0],p.position[2]) ?? "Promenade").join(", ");
     if(previousNearby.current!==description){previousNearby.current=description;nearby(description);}
     const key=others.map(p=>p.id+p.avatarId).join(",");
     if(roster.current!==key){roster.current=key;setPeers(others);rosterChanged(others);}
     frame.anchor.copy(figure.position).y += .48;
+    // Frame the encounter over the shoulder while using the physics-tested camera boom.
+
     const reach = 3.9 * Math.cos(controls.pitch);
-    frame.boom.set(Math.sin(controls.yaw) * reach, 3.9 * Math.sin(controls.pitch), Math.cos(controls.yaw) * reach);
+    frame.boom.set(Math.sin(controls.yaw) * reach + .82*Math.cos(controls.yaw), 3.9 * Math.sin(controls.pitch), Math.cos(controls.yaw) * reach - .82*Math.sin(controls.yaw));
     camera.position.copy(frame.anchor).addScaledVector(frame.boom, walk.cameraFraction(frame.anchor, frame.boom));
     camera.lookAt(frame.anchor);
     if(map.current && performance.now()>=frame.nextMap){drawWalkMap(map.current,figure.position.x,figure.position.z,figure.rotation.y);frame.nextMap=performance.now()+100;}
@@ -131,21 +122,33 @@ function Street({ selectPeer, rosterChanged, controls, avatar, notify, live, nea
     if (place !== frame.reported) { frame.reported = place; notify(place); }
   });
   return <>
-    <color attach="background" args={["#d8e5dd"]}/><fog attach="fog" args={["#d8e5dd",24,82]}/>
-    <hemisphereLight args={["#fff7e4","#b6a886",2.2]} /><directionalLight position={[-6,12,8]} intensity={2.1}/>
+    <color attach="background" args={["#505976"]}/><fog attach="fog" args={["#505976",24,82]}/>
+    <hemisphereLight args={["#d8e5ff","#b89278",1.65]} /><directionalLight position={[-6,12,8]} color="#ffdaae" intensity={2.15}/>
     <Cityscape/><StreetSigns/>
-    {live && peers.map(p=><Peer selectPeer={selectPeer} key={p.id} id={p.id} avatar={p.avatarId} live={live}/>)}
-    <primitive object={scene} /><group ref={player}><Avatar preset={avatar}/></group>
+    <directionalLight position={[7,6,-9]} color="#aecaff" intensity={1.2}/>
+    {!live && previewResidents.map(person=><group key={person.id} position={person.position} rotation={[0,person.yaw,0]}><Avatar preset={person.avatarId}/>{focused===person.id && <FocusRing/>}</group>)}
+    {live && peers.map(p=><Peer focused={focused===p.id} selectPeer={selectPeer} key={p.id} id={p.id} avatar={p.avatarId} live={live}/>)}
+    <primitive object={scene} /><group ref={player}><Avatar preset={avatar} guest={!live}/></group>
   </>;
 }
 
-export default function Walk({ selectPeer, avatar, leave, failed, live }: WalkProps) {
+export default function Walk({ openLogin, selectPeer, avatar, leave, failed, live }: WalkProps) {
   const [controls] = useState(walkControls);
   const [physics, setPhysics] = useState(false);
   const [visible, setVisible] = useState(true);
   const [walkers,setWalkers]=useState<SnapshotPlayers>([]);
   const [nearby,setNearby]=useState("");
   const [place, setPlace] = useState("");
+  const [focus,setFocus]=useState<string|null>(null);
+  const [preview,setPreview]=useState<(typeof previewResidents)[number]>();
+  const previewDialog=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{if(preview)previewDialog.current?.showModal();},[preview]);
+  function openFocused(){
+    if(!focus)return;
+    controls.clear();
+    if(live){if(live.frame.players.some(p=>p.id===focus))selectPeer?.(focus);}
+    else setPreview(previewResidents.find(person=>person.id===focus));
+  }
   const map=useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -171,7 +174,7 @@ export default function Walk({ selectPeer, avatar, leave, failed, live }: WalkPr
     {/* biome-ignore lint/a11y/noNoninteractiveTabindex: The simulation receives keyboard movement and camera input here. */}
     <div className="walk-stage" ref={stage} tabIndex={0} role="application" aria-label="Hinjewadi walking controls" aria-describedby="walk-help"
       onBlur={() => controls.clear()}
-      onKeyDown={(e) => { if (movementKeys.has(e.code)) { e.preventDefault(); controls.keys.add(e.code); } }}
+      onKeyDown={(e) => { if(e.code==="KeyE" && !e.repeat){e.preventDefault();openFocused();} else if (movementKeys.has(e.code)) { e.preventDefault(); controls.keys.add(e.code); } }}
       onKeyUp={(e) => { controls.keys.delete(e.code); }}
       onPointerDown={(e) => {
         if (drag.current || e.button !== 0) return;
@@ -187,12 +190,12 @@ export default function Walk({ selectPeer, avatar, leave, failed, live }: WalkPr
       onLostPointerCapture={() => { drag.current=null; }} onPointerCancel={() => { drag.current=null; controls.clear(); }}>
       {physics && <Canvas frameloop={visible ? "always" : "never"} camera={{ fov: 55, near: .04, far: 80 }}
         dpr={matchMedia("(pointer: coarse)").matches ? 1 : [1,1.5]} gl={{ antialias:true, powerPreference:"low-power" }}>
-        <Suspense fallback={null}><Street selectPeer={selectPeer} rosterChanged={setWalkers} map={map} nearby={setNearby} live={live} controls={controls} avatar={avatar} notify={setPlace}/></Suspense>
+        <Suspense fallback={null}><Street focusChanged={setFocus} selectPeer={selectPeer} rosterChanged={setWalkers} map={map} nearby={setNearby} live={live} controls={controls} avatar={avatar} notify={setPlace}/></Suspense>
       </Canvas>}
     </div>
     <a className="map-credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
     <aside className="walk-map" aria-label="Hinjewadi route map"><canvas ref={map} width={120} height={148} aria-label="Your position between the campus gate, tea stall and transit stop"/><span>Hinjewadi · N ↑</span></aside>
-    {!live && <a className="walk-online" href="/hinjewadi#walk-entry">Solo walk · Join members ↗</a>}
+    {!live && <button type="button" className="walk-online" onClick={openLogin}>Guest walk · Log in</button>}
     <p className="walk-location" role="status">{place || (physics ? "Loading street…" : "Loading movement controls…")}</p>
     <button className="walk-exit" onClick={leave} type="button">Leave walk</button>
     <fieldset className="walk-stick" aria-label="Touch movement pad"
@@ -212,8 +215,13 @@ export default function Walk({ selectPeer, avatar, leave, failed, live }: WalkPr
         {walkers.map((p,i)=><option key={p.id} value={p.id}>{p.avatarId} walker {i+1}</option>)}
       </select>
     </label>}
+    {focus && <button className="walk-interact" type="button" onClick={openFocused}><kbd>E</kbd> View profile</button>}
+    {preview && <dialog ref={previewDialog} className="walker-card" aria-label="Preview resident profile" onClose={()=>{setPreview(undefined);stage.current?.focus();}}>
+      <small>Hinjewadi · Preview resident</small><h2>{preview.name}</h2><p>{preview.headline}</p><h3>Looking for</h3><p>{preview.interest}</p>
+      <a href="/hinjewadi#walk-entry">Join the member walk ↗</a><button type="button" onClick={()=>previewDialog.current?.close()}>Back to walk</button>
+    </dialog>}
     {nearby && <output className="walk-help" aria-label="Other walkers">Other walkers · {nearby}</output>}
-    <p className="walk-help" id="walk-help">Walk with WASD, arrow keys or the touch pad. Drag to look, or use Q/E to turn and R/F to tilt.</p>
+    <p className="walk-help" id="walk-help">Walk with WASD, arrow keys or the touch pad. Drag to look, or use Q/X to turn and R/F to tilt. Face a nearby walker and press E.</p>
   </section>;
 }
 

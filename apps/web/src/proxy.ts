@@ -26,4 +26,4 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/account", "/hinjewadi"] };
+export const config = { matcher: ["/account", "/account/callback", "/hinjewadi"] };

@@ -2,7 +2,7 @@
 
 People of Pune is an independent browser-based community and professional networking project. Its first planned neighbourhood is Hinjewadi, where members will be able to walk from a fictional office-campus gate to a tea stall, meet one another and exchange connection requests.
 
-**Project status · 8 December 2026.** Phase 02 adds email-code sign-in, onboarding, avatar presets and editable member profiles at `/account`. The [tracker](docs/IMPLEMENTATION_TRACKER.md) records verification and the next review gate.
+**Project status · 13 December 2026.** Phase 07 pilot qualification is in progress. Members can explore Hinjewadi together, discover people, manage connections, exchange private messages, block and report. Public invitations are on hold pending staging, device and operations checks. See the [pilot decision and measurements](docs/verification/PHASE_07_PILOT_READINESS.md).
 
 ## Run locally
 
@@ -42,11 +42,11 @@ To test the container stack against an empty database, run `sh scripts/smoke-com
 
 ## Walk through Hinjewadi
 
-Open `/` for a rooftop tour and a public solo walk. The surrounding buildings, streets and green spaces use a reviewed [Hinjawadi Phase 1 map snapshot](assets/hinjewadi/map/README.md). The mini-map follows the avatar through the three landmarks. Open `/hinjewadi` for the illustrated guide and member multiplayer. Members with completed profiles can enter the 3D walk using WASD, arrows or the touch pad. Drag to look around. The guide and account link stay available after graphics failure. Run `pnpm test:world` for the model and collision checks and `pnpm test:walk` after building for the browser journey using the local identity-test prerequisites below.
+Open `/` for a rooftop tour and a public solo walk. The surrounding buildings, streets and green spaces use a reviewed [Hinjawadi Phase 1 map snapshot](assets/hinjewadi/map/README.md). The mini-map follows the avatar through the three landmarks. Open `/hinjewadi` for the illustrated guide and member multiplayer. Members with completed profiles can enter the 3D walk using WASD, arrows or the touch pad. Drag to look around. Face a walker within three metres and press **E** or tap **View profile**. The public solo walk includes three fictional preview residents. In multiplayer, avatars represent members currently in the room. The guide and account link stay available after graphics failure. Run `pnpm test:world` for the model and collision checks and `pnpm test:walk` after building for the browser journey using the local identity-test prerequisites below.
 
 ## Enable member accounts
 
-Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in the Compose environment. Use a dedicated project with email authentication enabled, asymmetric ES256 or RS256 signing keys, email confirmation enabled, and an email OTP template containing `{{ .Token }}`. Configure delivery and the approved site URL in Supabase. The browser uses tab-scoped storage. The API verifies the JWT and checks confirmed email against the provider. Keep the `pune` schema outside Supabase's exposed schemas.
+Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in the Compose environment. Use a dedicated project with email authentication enabled, asymmetric ES256 or RS256 signing keys, email confirmation enabled, and an email OTP template containing `{{ .Token }}`. Configure delivery and the approved site URL in Supabase. For Google login, enable the Google provider in Supabase, register the Supabase Auth callback URI in Google Cloud, and allow the exact web return URL (for example, `http://127.0.0.1:3002/account/callback`) in the Supabase redirect allowlist. The login panel uses the same tab for the PKCE return and email code flow. The browser uses tab-scoped storage. The API verifies the JWT and checks confirmed email against the provider. Keep the `pune` schema outside Supabase's exposed schemas.
 
 Compose applies the Prisma migration with the database owner and provisions a restricted application login before starting the API. For native development, export the same Supabase variables to both apps, use an owner `DIRECT_DATABASE_URL` ending in `?schema=pune` for `pnpm --filter @people-of-pune/api db:migrate`, then run `psql -X -v ON_ERROR_STOP=1 -f infra/runtime-access.sql` against that database as the owner with `POSTGRES_APP_PASSWORD` set. Start the API with a `DATABASE_URL` for `pune_runtime`, and keep the owner credentials out of the serving environment. The web proxy uses `API_ORIGIN` (default `http://127.0.0.1:3001`).
 

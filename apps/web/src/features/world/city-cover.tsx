@@ -1,6 +1,8 @@
 "use client";
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
+import type { CityProject } from "../identity/city-login";
+const CityLogin = lazy(async()=>({default:(await import("../identity/city-login")).CityLogin}));
 const Walk = lazy(() => import("./walk"));
 const View = lazy(() => import("./city-view"));
 class Fallback extends Component<{ children: ReactNode; onFailure: () => void }, { failed: boolean }> {
@@ -15,7 +17,9 @@ class Fallback extends Component<{ children: ReactNode; onFailure: () => void },
     return this.state.failed ? null : this.props.children;
   }
 }
-export function CityCover() {
+export function CityCover({project}:{project:CityProject}) {
+  const [login,setLogin]=useState(false);
+  const panel=login && <Suspense fallback={null}><CityLogin project={project} close={()=>setLogin(false)}/></Suspense>;
   const angle = useRef(0.51),
     drag = useRef<number | null>(null);
   const [enabled, setEnabled] = useState(false),
@@ -71,12 +75,12 @@ export function CityCover() {
             </p>
           }
         >
-          <Walk avatar="banyan" leave={leave} failed={walkFailed} />
+          {panel}<Walk openLogin={()=>setLogin(true)} avatar="banyan" leave={leave} failed={walkFailed} />
         </Suspense>
       </Fallback>
     );
   return (
-    <section className="city-cover">
+    <section className="city-cover">{panel}
       <div
         className="city-art"
         ref={host}
@@ -108,7 +112,7 @@ export function CityCover() {
         <a className="city-brand" href="/">
           People of Pune
         </a>
-        <a href="/account">Member account ↗</a>
+        <button className="city-login-trigger" type="button" onClick={()=>setLogin(true)}>Log in</button>
       </nav>
       <div className="city-title">
         <p>People of</p>

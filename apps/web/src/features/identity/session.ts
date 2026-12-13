@@ -16,7 +16,7 @@ export function memberClient(url: string, key: string) {
     removeItem: (name: string) => sessionStorage.removeItem(storageSlot(name)),
   };
   client = createClient(url, key, {
-    auth: { storage, storageKey: channel, detectSessionInUrl: false, persistSession: true, autoRefreshToken: true },
+    auth: { flowType: "pkce", storage, storageKey: channel, detectSessionInUrl: false, persistSession: true, autoRefreshToken: true },
   });
   project = url;
   return client;

@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { MemberProfile } from "../profiles/member-profile";
 import { clearTabSession, memberClient } from "./session";
 
-function EmailSignIn({ client }: { client: SupabaseClient }) {
+export function EmailSignIn({ client }: { client: SupabaseClient }) {
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState("");
   const [code, setCode] = useState("");

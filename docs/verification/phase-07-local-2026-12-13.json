@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-13",
+  "applicationCommit": "496cbc9ec2573c5daf183bd54ff9c7cee6235455",
+  "environment": {
+    "host": "MacBook Pro, M1 Pro, 16 GB",
+    "network": "loopback",
+    "identity": "local Supabase protocol fixture",
+    "node": "24.23.0",
+    "pnpm": "12.26.0"
+  },
+  "load": {
+    "sceneRevision": "46fd0aeb3d44fc7320389875783cc26deef83c79ad6444a7a2deaa972a9ce115",
+    "profiles": 10000,
+    "minRoster": 24,
+    "commands": 1200,
+    "elapsedMs": 59962,
+    "directorySamples": 600,
+    "sendSamples": 600,
+    "deliverySamples": 600,
+    "directoryP95Ms": 8,
+    "sendP95Ms": 12,
+    "sendToRecipientReadP95Ms": 19
+  },
+  "recovery": {
+    "drill": "isolated physical backup and WAL replay",
+    "postgres": "18.4 (Postgres.app)",
+    "sourceToTargetGapMs": 202,
+    "restoreToAuthorisedApiMs": 1231,
+    "rows": {
+      "member": 15,
+      "profile": 15,
+      "pair": 4,
+      "thread": 4,
+      "message": 15,
+      "member_block": 3,
+      "report": 1,
+      "case_review": 1
+    },
+    "checks": [
+      "post-target marker excluded",
+      "synthetic pending erasure reapplied",
+      "all product rows matched",
+      "runtime grants",
+      "restored API active and suspended access",
+      "committed send retried after source API termination and WAL recovery"
+    ]
+  },
+  "chromiumWalk": [
+    {
+      "input": "keyboard",
+      "chromium": "158.0.8127.109",
+      "coldEntryMs": 2266,
+      "resourceBodyBytes": 1442770,
+      "frameIntervalP95Ms": 16.8
+    },
+    {
+      "input": "touch emulation",
+      "chromium": "158.0.8127.109",
+      "coldEntryMs": 2265,
+      "resourceBodyBytes": 1442769,
+      "frameIntervalP95Ms": 16.8
+    }
+  ],
+  "nativeBuilds": {
+    "cleanNativeBuilds": 2,
+    "matchedSHA256": {
+      "pnpm-lock.yaml": "7014dc533cb0fbec37e5cbddaa09710dd65f778285ab530a468c299cda783bdf",
+      "packages/contracts/openapi.json": "c1db5fe08b5f4ea9df9caf635b3a82f820b65b4cc2898bf74716ee6f6635046c",
+      "packages/contracts/dist/index.js": "6cdd8f7ad1bf3d2a8d5d68213a7c67f3ffaebf818274325cdc1545b38acfb34e",
+      "packages/contracts/dist/profiles.js": "57ca4fc28423d27dc0850681e30c801bc10c7bbcf5b8ee68982c4ec2c5098b8a",
+      "packages/contracts/dist/safety.js": "56f7c84c84d2a2c2d624efa4d612a1b7f4f1a4a585d3af1c41f261e10778b8b5",
+      "packages/contracts/dist/social.js": "d50352f3c65b7281ad27eca372777f80579dd351fe74ff184d04ae72224ebaf8",
+      "packages/contracts/dist/world.js": "3016ac23793f6a12e90e4dd9a54608da76289ab0bed0d6b8ee83f7f3068afcc0",
+      "apps/web/public/avatars/banyan.png": "90a0911632111406b4307635c30e3da87fe41ddaa80525db6e0ae6d69b24d835",
+      "apps/web/public/avatars/marigold.png": "3ff118278713c41418c0f4ea931cc8a3d6f51beecd44b3ecc6b8daec7154a55a",
+      "apps/web/public/avatars/monsoon.png": "a49d8c6d1295b35f7fa3649253006437bd9109dabc60774c463849859565122b",
+      "apps/web/public/world/hinjewadi-f13a98afae42.glb": "f13a98afae420560d15e4f045ddf4ebec7e1058f4c83e0d20989a2838c526e80",
+      "apps/web/public/world/hinjewadi-map.json": "b8f94a544ab993d1507820b1ccf288621a56476efc849074877ff77b1e66c111",
+      "apps/web/public/world/hinjewadi-rooftops.jpg": "0a26c01918e9c7fba010db1784fbdd2018a5fd91b13fbeff109221062da4a15c",
+      "apps/web/public/world/hinjewadi.webp": "ed53f07aa58ce926e56d1ea99d1510bdd5023981b3ea0f1d01cec5797df47814"
+    }
+  }
+}

@@ -35,5 +35,7 @@ jobs:
           pnpm test:identity
           pnpm test:walk
           pnpm test:room
+      - name: Verify isolated point-in-time recovery
+        run: pnpm test:restore
       - name: Smoke-test production images and PostgreSQL
         run: sh scripts/smoke-compose.sh

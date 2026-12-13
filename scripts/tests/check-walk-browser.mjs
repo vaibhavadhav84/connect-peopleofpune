@@ -51,7 +51,14 @@ async function walkRoute(context, origin, auth, touch, atSpawn) {
   await page.goto(url);
   await enter.click();
   await expect(page.getByText("Sign in and complete your profile to enter the walk.")).toBeVisible();
-  await page.getByRole("link",{name:"Member account"}).click();
+  if(touch) await page.getByRole("link",{name:"Member account"}).click();
+  else {
+    await page.goto(origin);
+    await page.getByRole("button",{name:"Log in",exact:true}).click();
+    const login=page.getByRole("dialog",{name:"Member login"});
+    await expect(login.getByRole("button",{name:"Continue with Google"})).toBeVisible();
+    await login.getByRole("button",{name:"Continue with email"}).click();
+  }
   const email = `walk-${touch ? "touch" : "keys"}@example.test`;
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button",{name:"Send code",exact:true}).click();
@@ -95,7 +102,10 @@ async function walkRoute(context, origin, auth, touch, atSpawn) {
   await page.waitForFunction(()=>window.peerPoint);
   const point = await page.evaluate(()=>window.peerPoint);
   if(touch) await page.touchscreen.tap(point.x,point.y);
-  else await page.mouse.click(point.x,point.y);
+  else {
+    await expect(page.getByRole("button",{name:"E View profile"})).toBeVisible();
+    await stage.press("e");
+  }
   const card = page.getByRole("dialog",{name:"Walker profile"});
   await expect(card.getByRole("heading",{name:"Promenade Walker"})).toBeVisible();
   await card.getByRole("button",{name:"Back to walk"}).click();
