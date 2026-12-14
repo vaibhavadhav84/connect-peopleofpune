@@ -135,3 +135,11 @@ body:has(.account-page) { background: linear-gradient(#242b38a8,#262c3bed), url(
 .city-login .panel { background:transparent; padding:0; border:0; }
 .city-login input { color:#222431; }
 .city-login p[role=status] { margin-top:1rem; }
+
+.guest-status { position:absolute; inset:1rem auto auto 50%; transform:translateX(-50%); display:flex; align-items:center; gap:1rem; padding:.35rem .35rem .35rem 1rem; border:1px solid #638a80; border-radius:2rem; background:#123735; color:#fbf3dd; box-shadow:0 .3rem 1rem #11252355; font-weight:650; }
+.guest-status button,.walk-map button { background:#f5cb88; color:#18312e; font-weight:750; }
+.guest-status button { padding:.48rem .85rem; border-radius:2rem; white-space:nowrap; }
+.guest-status kbd { margin-left:.3rem; font-size:.75rem; }
+.walk-map button { display:block; width:100%; padding:.35rem; font-size:.75rem; }
+.walk-map.expanded { width:min(15rem,38vw,28svh); }
+@media(max-width:640px){.guest-status { inset:4.5rem auto auto .85rem; transform:none; font-size:.8rem; }}

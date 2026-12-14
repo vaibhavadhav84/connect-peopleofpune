@@ -9,6 +9,7 @@ import { Suspense, useEffect, useRef, useState,type RefObject } from "react";
 import { type Group, Mesh, Vector3 } from "three";
 import { drawWalkMap } from "./walk-map";
 import { previewResidents } from "./preview-residents";
+import { ResidentLabel } from "./resident-label";
 import { Avatar } from "./avatar";
 import { StreetSigns } from "./street-signs";
 import { Cityscape } from "./cityscape";
@@ -35,7 +36,7 @@ function Peer({focused,id,avatar,live,selectPeer}:{focused:boolean;selectPeer:Wa
     ref.current.rotation.y=p.yaw;first.current=false;
   });
   // biome-ignore lint/a11y/noStaticElementInteractions: Three.js mesh picking has a keyboard-accessible walker selector outside the canvas.
-  return <group ref={ref} name={`member-${id}`} onClick={(event)=>{event.stopPropagation(); if(event.delta<=5)selectPeer?.(id);}}><Avatar preset={avatar}/>{focused && <FocusRing/>}</group>;
+  return <group ref={ref} name={`member-${id}`} onClick={(event)=>{event.stopPropagation(); if(event.delta<=5)selectPeer?.(id);}}><Avatar preset={avatar}/><ResidentLabel name={avatar+" walker"}/>{focused && <FocusRing/>}</group>;
 }
 
 function Street({ focusChanged, selectPeer, rosterChanged, controls, avatar, notify, live, nearby, map }: { focusChanged:(id:string|null)=>void; selectPeer:WalkProps["selectPeer"]; rosterChanged:(peers:SnapshotPlayers)=>void; map:RefObject<HTMLCanvasElement|null>; live?:Connection; nearby:(place:string)=>void; controls: WalkControls; avatar: WalkProps["avatar"]; notify: (s: string) => void }) {
@@ -122,11 +123,11 @@ function Street({ focusChanged, selectPeer, rosterChanged, controls, avatar, not
     if (place !== frame.reported) { frame.reported = place; notify(place); }
   });
   return <>
-    <color attach="background" args={["#505976"]}/><fog attach="fog" args={["#505976",24,82]}/>
+    <color attach="background" args={["#232e45"]}/><fog attach="fog" args={["#232e45",24,82]}/>
     <hemisphereLight args={["#d8e5ff","#b89278",1.65]} /><directionalLight position={[-6,12,8]} color="#ffdaae" intensity={2.15}/>
     <Cityscape/><StreetSigns/>
     <directionalLight position={[7,6,-9]} color="#aecaff" intensity={1.2}/>
-    {!live && previewResidents.map(person=><group key={person.id} position={person.position} rotation={[0,person.yaw,0]}><Avatar preset={person.avatarId}/>{focused===person.id && <FocusRing/>}</group>)}
+    {!live && previewResidents.map(person=><group key={person.id} position={person.position} rotation={[0,person.yaw,0]}><Avatar preset={person.avatarId}/><ResidentLabel name={person.name} {...(focused===person.id ? {detail:person.headline} : {})}/>{focused===person.id && <FocusRing/>}</group>)}
     {live && peers.map(p=><Peer focused={focused===p.id} selectPeer={selectPeer} key={p.id} id={p.id} avatar={p.avatarId} live={live}/>)}
     <primitive object={scene} /><group ref={player}><Avatar preset={avatar} guest={!live}/></group>
   </>;
@@ -134,6 +135,7 @@ function Street({ focusChanged, selectPeer, rosterChanged, controls, avatar, not
 
 export default function Walk({ openLogin, selectPeer, avatar, leave, failed, live }: WalkProps) {
   const [controls] = useState(walkControls);
+  const [largeMap,setLargeMap]=useState(false);
   const [physics, setPhysics] = useState(false);
   const [visible, setVisible] = useState(true);
   const [walkers,setWalkers]=useState<SnapshotPlayers>([]);
@@ -174,7 +176,10 @@ export default function Walk({ openLogin, selectPeer, avatar, leave, failed, liv
     {/* biome-ignore lint/a11y/noNoninteractiveTabindex: The simulation receives keyboard movement and camera input here. */}
     <div className="walk-stage" ref={stage} tabIndex={0} role="application" aria-label="Hinjewadi walking controls" aria-describedby="walk-help"
       onBlur={() => controls.clear()}
-      onKeyDown={(e) => { if(e.code==="KeyE" && !e.repeat){e.preventDefault();openFocused();} else if (movementKeys.has(e.code)) { e.preventDefault(); controls.keys.add(e.code); } }}
+      onKeyDown={(e) => { if(e.ctrlKey || e.metaKey || e.altKey)return;
+        if(e.code==="KeyM" && !e.repeat){e.preventDefault();setLargeMap(value=>!value);}
+        else if(e.code==="KeyL" && !live && !e.repeat){e.preventDefault();controls.clear();openLogin?.();}
+        else if(e.code==="KeyE" && !e.repeat){e.preventDefault();openFocused();} else if (movementKeys.has(e.code)) { e.preventDefault(); controls.keys.add(e.code); } }}
       onKeyUp={(e) => { controls.keys.delete(e.code); }}
       onPointerDown={(e) => {
         if (drag.current || e.button !== 0) return;
@@ -194,8 +199,8 @@ export default function Walk({ openLogin, selectPeer, avatar, leave, failed, liv
       </Canvas>}
     </div>
     <a className="map-credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
-    <aside className="walk-map" aria-label="Hinjewadi route map"><canvas ref={map} width={120} height={148} aria-label="Your position between the campus gate, tea stall and transit stop"/><span>Hinjewadi · N ↑</span></aside>
-    {!live && <button type="button" className="walk-online" onClick={openLogin}>Guest walk · Log in</button>}
+    <aside className={largeMap ? "walk-map expanded" : "walk-map"} aria-label="Hinjewadi route map"><canvas ref={map} width={120} height={148} aria-label="Your position between the campus gate, tea stall and transit stop"/><button type="button" aria-expanded={largeMap} onClick={()=>setLargeMap(value=>!value)}>{largeMap ? "Shrink map" : "Map"} · M</button></aside>
+    {!live && <aside className="guest-status"><span>Exploring solo</span><button type="button" onClick={openLogin}>Log in <kbd>L</kbd></button></aside>}
     <p className="walk-location" role="status">{place || (physics ? "Loading street…" : "Loading movement controls…")}</p>
     <button className="walk-exit" onClick={leave} type="button">Leave walk</button>
     <fieldset className="walk-stick" aria-label="Touch movement pad"
